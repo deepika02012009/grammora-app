@@ -206,7 +206,10 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen> {
                                     : entry.itemType ==
                                             DecisionItemType.vocabulary
                                         ? Icons.translate_rounded
-                                        : Icons.forum_rounded,
+                                        : entry.itemType ==
+                                                DecisionItemType.writing
+                                            ? Icons.edit_note_rounded
+                                            : Icons.forum_rounded,
                                 color: entry.isCorrect
                                     ? semantic.success
                                     : semantic.warning,

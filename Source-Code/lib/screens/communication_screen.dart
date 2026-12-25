@@ -5,6 +5,7 @@ import '../state/grammora_controller.dart';
 import '../theme/app_theme.dart';
 import 'scenario_practice_screen.dart';
 import 'vocabulary_screen.dart';
+import 'writing_lab_screen.dart';
 
 /// Directory of practical English communication lessons, phrase guides, and scenarios.
 class CommunicationScreen extends StatefulWidget {
@@ -119,6 +120,17 @@ class _CommunicationScreenState extends State<CommunicationScreen> {
                     label: Text(
                       'Open Vocabulary (${widget.controller.vocabularyWords.length} words)',
                     ),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('comm-open-writing-btn'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            WritingLabScreen(controller: widget.controller),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_note_rounded, size: 18),
+                    label: const Text('Writing Lab'),
                   ),
                 ],
               ),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grammora/data/communication_scenarios.dart';
 import 'package:grammora/data/grammar_curriculum.dart';
 import 'package:grammora/data/vocabulary_bank.dart';
+import 'package:grammora/data/writing_activities.dart';
 import 'package:grammora/main.dart';
 import 'package:grammora/services/local_storage_service.dart';
 import 'package:grammora/services/password_security.dart';
@@ -678,5 +679,95 @@ void main() {
       controller.decisions.first.topicTitle,
       'Introducing Yourself in an Interview',
     );
+  });
+
+  test('WritingActivities sentence builders and prompts are valid and persist',
+      () async {
+    expect(WritingActivities.sentenceBuilders.length, 6);
+    expect(WritingActivities.writingPrompts.length, 5);
+
+    for (final sb in WritingActivities.sentenceBuilders) {
+      final expectedWords = sb.expectedSentence.split(' ')..sort();
+      final scrambledWords = List<String>.from(sb.scrambledTokens)..sort();
+      expect(scrambledWords, equals(expectedWords));
+      expect(sb.hint, isNotEmpty);
+      expect(sb.explanation, isNotEmpty);
+    }
+
+    final storage = LocalStorageService(InMemoryStorageBackend());
+    final controller = await _createInitializedController(
+      asGuest: true,
+      storage: storage,
+    );
+    await controller.saveWritingSubmission(
+      prompt: WritingActivities.writingPrompts.first,
+      responseText: 'Hi Priya, could you review the report today?',
+    );
+    expect(controller.writingEntries.length, 1);
+
+    final reloaded = GrammoraController(storage: storage);
+    await reloaded.initialize();
+    expect(reloaded.writingEntries.length, 1);
+    expect(reloaded.writingEntries.first.wordCount, 8);
+  });
+
+  testWidgets('Sentence & Writing Lab builds sentence and saves writing entry',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    final writingCard = find.byKey(const ValueKey('home-writing-card'));
+    await tester.scrollUntilVisible(writingCard, 200);
+    await tester.tap(writingCard);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sentence & Writing Lab'), findsOneWidget);
+    expect(find.text('Polite Request Word Order'), findsOneWidget);
+
+    // Tap tokens in order: "Would you mind reviewing the draft?"
+    for (final idx in [3, 1, 0, 4, 2, 5]) {
+      final token = find.byKey(ValueKey('sb-token-$idx'));
+      await tester.scrollUntilVisible(token, 120);
+      await tester.tap(token);
+      await tester.pumpAndSettle();
+    }
+
+    final checkBtn = find.byKey(const ValueKey('sb-check-btn'));
+    await tester.scrollUntilVisible(checkBtn, 150);
+    await tester.tap(checkBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Well structured! Saved to your Journal.'),
+      findsOneWidget,
+    );
+    expect(controller.decisions.length, 1);
+    expect(controller.decisions.first.isCorrect, isTrue);
+
+    // Switch to Writing Practice tab and save a response.
+    final writingTab = find.text('Writing Practice');
+    await tester.scrollUntilVisible(writingTab, -200);
+    await tester.tap(writingTab);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('writing-response-field')),
+      'Hi Meera, could you review the updated schedule before noon?',
+    );
+    await tester.pumpAndSettle();
+
+    final saveBtn = find.byKey(const ValueKey('writing-save-btn'));
+    await tester.scrollUntilVisible(saveBtn, 200);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Saved to My Writing Entries & Learning Journal!'),
+      findsOneWidget,
+    );
+    expect(controller.writingEntries.length, 1);
+    expect(find.text('My Writing Entries'), findsOneWidget);
   });
 }

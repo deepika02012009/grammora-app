@@ -9,6 +9,7 @@ import '../widgets/quick_choice_card.dart';
 import '../widgets/stat_pill.dart';
 import 'grammar_quiz_hub_screen.dart';
 import 'vocabulary_screen.dart';
+import 'writing_lab_screen.dart';
 
 /// Attractive, user-friendly Home dashboard for Grammora.
 class HomeScreen extends StatelessWidget {
@@ -301,6 +302,65 @@ class HomeScreen extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 '${controller.questions.length} 4-option MCQs • Quick, standard & timed modes',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: InkWell(
+                  key: const ValueKey('home-writing-card'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => WritingLabScreen(controller: controller),
+                    ),
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: semantic.successContainer,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.edit_note_rounded,
+                            color: semantic.success,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Sentence & Writing Lab',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${controller.sentenceBuilders.length} sentence builders • ${controller.writingPrompts.length} guided writing prompts',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(

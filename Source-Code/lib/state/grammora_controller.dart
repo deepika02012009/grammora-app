@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../data/communication_scenarios.dart';
 import '../data/grammar_curriculum.dart';
 import '../data/vocabulary_bank.dart';
+import '../data/writing_activities.dart';
 import '../models/communication_models.dart';
 import '../models/grammar_models.dart';
 import '../models/learning_record.dart';
 import '../models/user_account.dart';
 import '../models/vocabulary_models.dart';
+import '../models/writing_models.dart';
 import '../services/local_storage_service.dart';
 import '../services/password_security.dart';
 
@@ -97,6 +99,7 @@ class GrammoraController extends ChangeNotifier {
   AppPreferences _preferences = const AppPreferences();
   List<LearningDecision> _decisions = [];
   List<QuizResult> _quizResults = [];
+  List<WritingEntry> _writingEntries = [];
   List<UserAccount> _accounts = [];
   Set<String> _savedVocabularyIds = {};
   UserAccount? _currentUser;
@@ -121,9 +124,14 @@ class GrammoraController extends ChangeNotifier {
   List<CommunicationScenario> get scenarios => CommunicationScenarios.scenarios;
   List<VocabularyWord> get vocabularyWords => VocabularyBank.words;
   List<WordPairChallenge> get wordPairChallenges => VocabularyBank.challenges;
+  List<SentenceBuilderPrompt> get sentenceBuilders =>
+      WritingActivities.sentenceBuilders;
+  List<WritingActivityPrompt> get writingPrompts =>
+      WritingActivities.writingPrompts;
   Set<String> get savedVocabularyIds => Set.unmodifiable(_savedVocabularyIds);
   List<LearningDecision> get decisions => List.unmodifiable(_decisions);
   List<QuizResult> get quizResults => List.unmodifiable(_quizResults);
+  List<WritingEntry> get writingEntries => List.unmodifiable(_writingEntries);
 
   int? bestQuizAccuracyFor(String quizTitle) {
     final matching = _quizResults.where((r) => r.quizTitle == quizTitle);
@@ -336,6 +344,7 @@ class GrammoraController extends ChangeNotifier {
     _preferences = await _storage.loadPreferences();
     _decisions = await _storage.loadDecisions();
     _quizResults = await _storage.loadQuizResults();
+    _writingEntries = await _storage.loadWritingEntries();
     _accounts = await _storage.loadAccounts();
     _savedVocabularyIds = await _storage.loadSavedVocabularyIds();
 
@@ -711,5 +720,69 @@ class GrammoraController extends ChangeNotifier {
     notifyListeners();
     await _storage.saveQuizResults(_quizResults);
     return result;
+  }
+
+  /// Logs a sentence-formation check to the Learning Journal & Activity Dashboard.
+  Future<LearningDecision> recordSentenceFormationDecision({
+    required SentenceBuilderPrompt prompt,
+    required String builtSentence,
+    required bool isCorrect,
+  }) async {
+    final now = _clock();
+    final decision = LearningDecision(
+      id: '${prompt.id}-${now.microsecondsSinceEpoch}',
+      itemId: prompt.id,
+      itemType: DecisionItemType.writing,
+      topicTitle: prompt.title,
+      promptSummary: prompt.instruction,
+      selectedChoice: builtSentence,
+      correctChoice: prompt.expectedSentence,
+      isCorrect: isCorrect,
+      explanation: prompt.explanation,
+      timestampIso: now.toIso8601String(),
+    );
+    _decisions = [decision, ..._decisions];
+    notifyListeners();
+    await _storage.saveDecisions(_decisions);
+    return decision;
+  }
+
+  /// Saves a completed writing activity entry and logs it in the Learning Journal.
+  Future<WritingEntry> saveWritingSubmission({
+    required WritingActivityPrompt prompt,
+    required String responseText,
+  }) async {
+    final cleanText = responseText.trim();
+    final words = cleanText
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .length;
+    final now = _clock();
+    final entry = WritingEntry(
+      id: '${prompt.id}-${now.microsecondsSinceEpoch}',
+      promptId: prompt.id,
+      title: prompt.title,
+      responseText: cleanText,
+      wordCount: words,
+      timestampIso: now.toIso8601String(),
+    );
+    final decision = LearningDecision(
+      id: 'dec-${prompt.id}-${now.microsecondsSinceEpoch}',
+      itemId: prompt.id,
+      itemType: DecisionItemType.writing,
+      topicTitle: prompt.title,
+      promptSummary: prompt.prompt,
+      selectedChoice: cleanText,
+      correctChoice: prompt.sampleResponse,
+      isCorrect: true,
+      explanation: prompt.focusTip,
+      timestampIso: now.toIso8601String(),
+    );
+    _writingEntries = [entry, ..._writingEntries];
+    _decisions = [decision, ..._decisions];
+    notifyListeners();
+    await _storage.saveWritingEntries(_writingEntries);
+    await _storage.saveDecisions(_decisions);
+    return entry;
   }
 }
