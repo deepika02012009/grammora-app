@@ -1,3 +1,16 @@
+/// A reusable English communication phrase pattern with usage guidance.
+class CommunicationTip {
+  const CommunicationTip({
+    required this.phrasePattern,
+    required this.whenToUse,
+    required this.exampleLine,
+  });
+
+  final String phrasePattern;
+  final String whenToUse;
+  final String exampleLine;
+}
+
 /// One possible response inside a communication scenario.
 class DialogueChoice {
   const DialogueChoice({
@@ -13,7 +26,7 @@ class DialogueChoice {
   final String whyItWorks;
 }
 
-/// A real-world English communication scenario focused on tone and clarity.
+/// A real-world English communication lesson focused on tone, phrases, and clarity.
 class CommunicationScenario {
   const CommunicationScenario({
     required this.id,
@@ -24,6 +37,9 @@ class CommunicationScenario {
     required this.speakerPrompt,
     required this.choices,
     required this.bestChoiceIndex,
+    this.partnerLine = '',
+    this.keyPhrases = const [],
+    this.estimatedMinutes = 4,
   });
 
   final String id;
@@ -34,6 +50,9 @@ class CommunicationScenario {
   final String speakerPrompt;
   final List<DialogueChoice> choices;
   final int bestChoiceIndex;
+  final String partnerLine;
+  final List<CommunicationTip> keyPhrases;
+  final int estimatedMinutes;
 
   DialogueChoice get bestChoice => choices[bestChoiceIndex];
 }

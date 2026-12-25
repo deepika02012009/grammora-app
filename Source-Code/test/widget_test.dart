@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:grammora/data/communication_scenarios.dart';
 import 'package:grammora/data/grammar_curriculum.dart';
 import 'package:grammora/data/vocabulary_bank.dart';
 import 'package:grammora/main.dart';
@@ -609,5 +610,73 @@ void main() {
     await tester.scrollUntilVisible(recentHeader, 250);
     expect(recentHeader, findsOneWidget);
     expect(find.text('100%'), findsAtLeastNWidgets(1));
+  });
+
+  test('All 7 communication lessons include phrase frameworks and dialogue choices',
+      () {
+    final scenarios = CommunicationScenarios.scenarios;
+    expect(scenarios.length, 7);
+    for (final scenario in scenarios) {
+      expect(scenario.keyPhrases.length, greaterThanOrEqualTo(2));
+      expect(scenario.partnerLine, isNotEmpty);
+      expect(scenario.choices.length, 3);
+      for (final choice in scenario.choices) {
+        expect(choice.registerLabel, isNotEmpty);
+        expect(choice.feedback, isNotEmpty);
+        expect(choice.whyItWorks, isNotEmpty);
+      }
+    }
+  });
+
+  testWidgets(
+      'Communication Lab filters lessons and completes ScenarioPracticeScreen',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Speak'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Communication Lab'), findsOneWidget);
+    expect(
+      find.text('Start Guided Practice (7 lessons)'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Job Interview'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Introducing Yourself in an Interview'), findsOneWidget);
+    expect(find.text('Requesting a Timeline Adjustment'), findsNothing);
+
+    await tester.tap(find.text('Introducing Yourself in an Interview'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Useful Phrase Frameworks'), findsOneWidget);
+
+    final bestOption = find.textContaining(
+      'three years of experience helping teams improve customer support workflows',
+    );
+    await tester.scrollUntilVisible(bestOption, 200);
+    await tester.tap(bestOption);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Great communication choice! Saved to your Journal.'),
+      findsOneWidget,
+    );
+    expect(find.text('Structured & Impactful'), findsOneWidget);
+    expect(controller.decisions.length, 1);
+    expect(
+      controller.decisions.first.topicTitle,
+      'Introducing Yourself in an Interview',
+    );
   });
 }
