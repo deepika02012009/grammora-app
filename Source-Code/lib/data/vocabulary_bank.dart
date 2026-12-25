@@ -1,7 +1,7 @@
 import '../models/grammar_models.dart';
 import '../models/vocabulary_models.dart';
 
-/// Offline vocabulary library with plain-English meanings and everyday examples.
+/// Offline vocabulary library with meanings, examples, synonyms, and antonyms.
 class VocabularyBank {
   VocabularyBank._();
 
@@ -18,6 +18,7 @@ class VocabularyBank {
         'She added a short example to clarify her main point.',
       ],
       synonyms: ['explain', 'simplify', 'clear up'],
+      antonyms: ['confuse', 'obscure', 'complicate'],
       usageTip: 'Great for polite questions: "Just to clarify..."',
     ),
     VocabularyWord(
@@ -32,6 +33,7 @@ class VocabularyBank {
         'That grammar tip is very relevant to today\'s lesson.',
       ],
       synonyms: ['related', 'applicable', 'connected'],
+      antonyms: ['unrelated', 'irrelevant', 'off-topic'],
       usageTip: 'Often paired with "to": "relevant to the topic".',
     ),
     VocabularyWord(
@@ -46,6 +48,7 @@ class VocabularyBank {
         'I enjoy collaborating with colleagues who share open feedback.',
       ],
       synonyms: ['team up', 'cooperate', 'partner'],
+      antonyms: ['compete', 'oppose', 'work alone'],
       usageTip: 'Use "collaborate with" (a person) and "collaborate on" (a project).',
     ),
     VocabularyWord(
@@ -60,6 +63,7 @@ class VocabularyBank {
         'Please confirm that you received the updated schedule.',
       ],
       synonyms: ['verify', 'double-check', 'affirm'],
+      antonyms: ['deny', 'contradict', 'doubt'],
       usageTip: 'Ideal in short follow-up emails to avoid misunderstandings.',
     ),
     VocabularyWord(
@@ -74,6 +78,7 @@ class VocabularyBank {
         'Read the lesson summary before starting the quiz.',
       ],
       synonyms: ['overview', 'recap', 'digest'],
+      antonyms: ['elaboration', 'full transcript', 'expansion'],
       usageTip: 'Plural form is "summaries" (change -y to -ies).',
     ),
     VocabularyWord(
@@ -88,6 +93,7 @@ class VocabularyBank {
         'A concise answer is often stronger than a long explanation.',
       ],
       synonyms: ['brief', 'succinct', 'compact'],
+      antonyms: ['wordy', 'lengthy', 'rambling'],
       usageTip: 'Use it as a compliment for clear writing or speaking.',
     ),
     VocabularyWord(
@@ -102,6 +108,7 @@ class VocabularyBank {
         'Always acknowledge an email even if you need time to reply fully.',
       ],
       synonyms: ['recognize', 'note', 'accept'],
+      antonyms: ['ignore', 'overlook', 'dismiss'],
       usageTip: 'Strong workplace verb that shows respect and attentiveness.',
     ),
     VocabularyWord(
@@ -116,6 +123,7 @@ class VocabularyBank {
         'We had a constructive discussion about next month\'s goals.',
       ],
       synonyms: ['helpful', 'productive', 'supportive'],
+      antonyms: ['destructive', 'harsh', 'unhelpful'],
       usageTip: 'Commonly paired with "feedback", "criticism", or "dialogue".',
     ),
     VocabularyWord(
@@ -130,6 +138,7 @@ class VocabularyBank {
         'Showing empathy makes difficult conversations calmer and kinder.',
       ],
       synonyms: ['understanding', 'compassion', 'sensitivity'],
+      antonyms: ['indifference', 'apathy', 'coldness'],
       usageTip: 'Uncountable noun—never say "empathies".',
     ),
     VocabularyWord(
@@ -144,6 +153,7 @@ class VocabularyBank {
         'Daily vocabulary practice is a proactive way to build fluency.',
       ],
       synonyms: ['forward-looking', 'prepared', 'initiative-taking'],
+      antonyms: ['reactive', 'passive', 'hesitant'],
       usageTip: 'Opposite of "reactive" (waiting until something happens).',
     ),
     VocabularyWord(
@@ -158,6 +168,7 @@ class VocabularyBank {
         'Reading aloud helps you become a more articulate speaker.',
       ],
       synonyms: ['fluent', 'eloquent', 'expressive'],
+      antonyms: ['inarticulate', 'mumbled', 'unclear'],
       usageTip: 'Also works as a verb ("to articulate an idea clearly").',
     ),
     VocabularyWord(
@@ -172,7 +183,71 @@ class VocabularyBank {
         'There is an important nuance between "may" and "might".',
       ],
       synonyms: ['subtlety', 'shade of meaning', 'detail'],
+      antonyms: ['bluntness', 'oversimplification', 'sameness'],
       usageTip: 'Useful when comparing polite vs. direct phrasing.',
+    ),
+  ];
+
+  static const List<SynonymAntonymChallenge> synonymAntonymChallenges = [
+    SynonymAntonymChallenge(
+      id: 'syn-concise',
+      word: 'Concise',
+      relationType: WordRelationType.synonym,
+      prompt: 'Choose the closest SYNONYM for "Concise":',
+      options: ['wordy', 'succinct', 'hesitant'],
+      correctIndex: 1,
+      explanation:
+          '"Succinct" and "concise" both mean expressing ideas clearly in just a few words, whereas "wordy" is the opposite.',
+    ),
+    SynonymAntonymChallenge(
+      id: 'ant-proactive',
+      word: 'Proactive',
+      relationType: WordRelationType.antonym,
+      prompt: 'Choose the best ANTONYM (opposite) for "Proactive":',
+      options: ['prepared', 'reactive', 'helpful'],
+      correctIndex: 1,
+      explanation:
+          '"Proactive" means acting ahead of time; "reactive" means waiting until a problem happens.',
+    ),
+    SynonymAntonymChallenge(
+      id: 'syn-clarify',
+      word: 'Clarify',
+      relationType: WordRelationType.synonym,
+      prompt: 'Choose the closest SYNONYM for "Clarify":',
+      options: ['simplify', 'confuse', 'ignore'],
+      correctIndex: 0,
+      explanation:
+          '"Simplify" and "clarify" both mean making something easier to understand; "confuse" is an antonym.',
+    ),
+    SynonymAntonymChallenge(
+      id: 'ant-acknowledge',
+      word: 'Acknowledge',
+      relationType: WordRelationType.antonym,
+      prompt: 'Choose the best ANTONYM (opposite) for "Acknowledge":',
+      options: ['recognize', 'ignore', 'verify'],
+      correctIndex: 1,
+      explanation:
+          'To "acknowledge" is to show you received or noticed something, while to "ignore" is to leave it unacknowledged.',
+    ),
+    SynonymAntonymChallenge(
+      id: 'syn-constructive',
+      word: 'Constructive',
+      relationType: WordRelationType.synonym,
+      prompt: 'Choose the closest SYNONYM for "Constructive":',
+      options: ['productive', 'harsh', 'irrelevant'],
+      correctIndex: 0,
+      explanation:
+          '"Constructive" and "productive" describe helpful feedback meant to improve outcomes.',
+    ),
+    SynonymAntonymChallenge(
+      id: 'ant-empathy',
+      word: 'Empathy',
+      relationType: WordRelationType.antonym,
+      prompt: 'Choose the best ANTONYM (opposite) for "Empathy":',
+      options: ['compassion', 'indifference', 'understanding'],
+      correctIndex: 1,
+      explanation:
+          '"Empathy" means caring and understanding how someone feels; "indifference" means showing no concern at all.',
     ),
   ];
 }

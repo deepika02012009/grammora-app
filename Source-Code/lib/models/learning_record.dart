@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Identifies whether a logged decision came from grammar or communication practice.
+/// Identifies whether a logged decision came from grammar, communication, or vocabulary.
 enum DecisionItemType {
   grammar('Grammar'),
-  communication('Communication');
+  communication('Communication'),
+  vocabulary('Vocabulary');
 
   const DecisionItemType(this.label);
   final String label;

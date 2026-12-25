@@ -203,7 +203,10 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen> {
                               child: Icon(
                                 entry.itemType == DecisionItemType.grammar
                                     ? Icons.spellcheck_rounded
-                                    : Icons.forum_rounded,
+                                    : entry.itemType ==
+                                            DecisionItemType.communication
+                                        ? Icons.forum_rounded
+                                        : Icons.translate_rounded,
                                 color: entry.isCorrect
                                     ? semantic.success
                                     : semantic.warning,
