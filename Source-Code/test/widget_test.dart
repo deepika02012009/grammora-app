@@ -222,8 +222,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Communication Lab'), findsAtLeastNWidgets(1));
 
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Activity'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Learning Activity'), findsOneWidget);
+
     await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     expect(find.text('Learning Journal'), findsOneWidget);
+  });
+
+  test('Activity analytics filter by period and build 7-day buckets', () async {
+    var now = DateTime(2026, 12, 25, 21, 45);
+    final controller = await _createInitializedController(
+      asGuest: true,
+      clock: () => now,
+    );
+
+    // Record a grammar activity today.
+    await controller.recordGrammarDecision(
+      question: controller.questions.first,
+      selectedOptionIndex: controller.questions.first.correctIndex,
+    );
+
+    // Record a communication activity 10 days earlier.
+    now = DateTime(2026, 12, 15, 10, 0);
+    await controller.recordCommunicationDecision(
+      scenario: controller.scenarios.first,
+      selectedChoiceIndex: 0,
+    );
+
+    now = DateTime(2026, 12, 25, 21, 45);
+    final sevenDays = controller.decisionsForPeriod(ActivityPeriod.sevenDays);
+    final thirtyDays = controller.decisionsForPeriod(ActivityPeriod.thirtyDays);
+    final allTime = controller.decisionsForPeriod(ActivityPeriod.allTime);
+
+    expect(sevenDays.length, 1);
+    expect(thirtyDays.length, 2);
+    expect(allTime.length, 2);
+    expect(controller.accuracyForDecisions(sevenDays), 100);
+    expect(controller.accuracyForDecisions(allTime), 50);
+
+    final buckets = controller.lastSevenDaysActivity();
+    expect(buckets.length, 7);
+    expect(buckets.last.isToday, isTrue);
+    expect(buckets.last.grammarCount, 1);
+    expect(buckets.last.communicationCount, 0);
+  });
+
+  testWidgets('Activity Dashboard displays live Grammar & Communication stats',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+    await controller.recordGrammarDecision(
+      question: controller.questions.first,
+      selectedOptionIndex: controller.questions.first.correctIndex,
+    );
+    await controller.recordCommunicationDecision(
+      scenario: controller.scenarios.first,
+      selectedChoiceIndex: controller.scenarios.first.bestChoiceIndex,
+    );
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Activity'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Learning Activity'), findsOneWidget);
+    expect(find.text('Total Activities'), findsOneWidget);
+    expect(find.text('Accuracy Rate'), findsOneWidget);
+    expect(find.text('7-Day Learning Activity'), findsOneWidget);
+    expect(find.text('Practice Balance'), findsOneWidget);
+    expect(find.text('Topic Breakdown'), findsOneWidget);
+    expect(find.text('Activity Timeline'), findsOneWidget);
+    expect(find.text('100%'), findsAtLeastNWidgets(1));
   });
 }

@@ -206,11 +206,14 @@ class HomeScreen extends StatelessWidget {
                 onNextChallenge: controller.nextQuickQuestion,
               ),
               const SizedBox(height: 22),
-              _SkillMasterySection(masteryMap: masteryMap),
+              _SkillMasterySection(
+                masteryMap: masteryMap,
+                onViewActivity: () => controller.selectTab(3),
+              ),
               const SizedBox(height: 22),
               _RecentDecisionsSection(
                 decisions: recentDecisions,
-                onViewAll: () => controller.selectTab(3),
+                onViewAll: () => controller.selectTab(4),
                 onToggleBookmark: controller.toggleBookmark,
                 onStartFirstPractice: () => controller.selectTab(1),
               ),
@@ -544,9 +547,13 @@ class _FocusTrackCard extends StatelessWidget {
 }
 
 class _SkillMasterySection extends StatelessWidget {
-  const _SkillMasterySection({required this.masteryMap});
+  const _SkillMasterySection({
+    required this.masteryMap,
+    required this.onViewActivity,
+  });
 
   final Map<String, double> masteryMap;
+  final VoidCallback onViewActivity;
 
   @override
   Widget build(BuildContext context) {
@@ -559,11 +566,22 @@ class _SkillMasterySection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Skill Progress',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Skill Progress',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onViewActivity,
+                  icon: const Icon(Icons.insights_rounded, size: 17),
+                  label: const Text('Activity'),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(

@@ -9,6 +9,53 @@ import '../models/user_account.dart';
 import '../services/local_storage_service.dart';
 import '../services/password_security.dart';
 
+/// Time window filter for the Learning Activity Dashboard.
+enum ActivityPeriod {
+  sevenDays('7 Days'),
+  thirtyDays('30 Days'),
+  allTime('All Time');
+
+  const ActivityPeriod(this.label);
+  final String label;
+}
+
+/// Daily count breakdown used by the 7-day activity chart.
+class DailyActivityBucket {
+  const DailyActivityBucket({
+    required this.date,
+    required this.label,
+    required this.grammarCount,
+    required this.communicationCount,
+    required this.isToday,
+  });
+
+  final DateTime date;
+  final String label;
+  final int grammarCount;
+  final int communicationCount;
+  final bool isToday;
+
+  int get totalCount => grammarCount + communicationCount;
+}
+
+/// Aggregated attempts and accuracy for a practiced topic or scenario.
+class TopicActivitySummary {
+  const TopicActivitySummary({
+    required this.topicTitle,
+    required this.itemType,
+    required this.attempts,
+    required this.correctCount,
+  });
+
+  final String topicTitle;
+  final DecisionItemType itemType;
+  final int attempts;
+  final int correctCount;
+
+  int get accuracyPercent =>
+      attempts == 0 ? 0 : ((correctCount / attempts) * 100).round();
+}
+
 /// Result returned by offline registration or login actions.
 class AuthActionResult {
   const AuthActionResult({
@@ -156,6 +203,91 @@ class GrammoraController extends ChangeNotifier {
           (correct / commDecisions.length).clamp(0.15, 1.0);
     }
     return result;
+  }
+
+  /// Filters recorded learning decisions by the selected time window.
+  List<LearningDecision> decisionsForPeriod(ActivityPeriod period) {
+    if (period == ActivityPeriod.allTime) return List.unmodifiable(_decisions);
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final daysBack = period == ActivityPeriod.sevenDays ? 6 : 29;
+    final cutoff = today.subtract(Duration(days: daysBack));
+
+    return _decisions.where((entry) {
+      final parsed = DateTime.tryParse(entry.timestampIso);
+      if (parsed == null) return false;
+      final day = DateTime(parsed.year, parsed.month, parsed.day);
+      return !day.isBefore(cutoff);
+    }).toList();
+  }
+
+  /// Computes accuracy percentage (0-100) for a given list of decisions.
+  int accuracyForDecisions(List<LearningDecision> entries) {
+    if (entries.isEmpty) return 0;
+    final correct = entries.where((entry) => entry.isCorrect).length;
+    return ((correct / entries.length) * 100).round();
+  }
+
+  /// Counts distinct practiced grammar topics and communication scenarios.
+  int distinctTopicsPracticedCount(List<LearningDecision> entries) {
+    return entries.map((entry) => entry.topicTitle).toSet().length;
+  }
+
+  /// Builds rolling 7-day activity buckets ending today for the bar chart.
+  List<DailyActivityBucket> lastSevenDaysActivity() {
+    const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+
+    return List.generate(7, (offset) {
+      final day = today.subtract(Duration(days: 6 - offset));
+      var grammarCount = 0;
+      var communicationCount = 0;
+
+      for (final entry in _decisions) {
+        final parsed = DateTime.tryParse(entry.timestampIso);
+        if (parsed == null) continue;
+        if (parsed.year == day.year &&
+            parsed.month == day.month &&
+            parsed.day == day.day) {
+          if (entry.itemType == DecisionItemType.grammar) {
+            grammarCount++;
+          } else {
+            communicationCount++;
+          }
+        }
+      }
+
+      return DailyActivityBucket(
+        date: day,
+        label: weekdayLabels[day.weekday - 1],
+        grammarCount: grammarCount,
+        communicationCount: communicationCount,
+        isToday: offset == 6,
+      );
+    });
+  }
+
+  /// Aggregates attempts and accuracy per topic/scenario within [entries].
+  List<TopicActivitySummary> topicSummaries(List<LearningDecision> entries) {
+    final Map<String, List<LearningDecision>> grouped = {};
+    for (final entry in entries) {
+      grouped.putIfAbsent(entry.topicTitle, () => []).add(entry);
+    }
+
+    final summaries = grouped.entries.map((pair) {
+      final items = pair.value;
+      final correct = items.where((item) => item.isCorrect).length;
+      return TopicActivitySummary(
+        topicTitle: pair.key,
+        itemType: items.first.itemType,
+        attempts: items.length,
+        correctCount: correct,
+      );
+    }).toList();
+
+    summaries.sort((a, b) => b.attempts.compareTo(a.attempts));
+    return summaries;
   }
 
   Future<void> initialize() async {

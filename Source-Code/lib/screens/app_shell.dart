@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../state/grammora_controller.dart';
+import 'activity_dashboard_screen.dart';
 import 'communication_screen.dart';
 import 'grammar_hub_screen.dart';
 import 'home_screen.dart';
 import 'learning_journal_screen.dart';
 
-/// Root Material 3 scaffold hosting the 4 bottom navigation destinations.
+/// Root Material 3 scaffold hosting the 5 bottom navigation destinations.
 class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
@@ -24,6 +25,7 @@ class AppShell extends StatelessWidget {
           HomeScreen(controller: controller),
           GrammarHubScreen(controller: controller),
           CommunicationScreen(controller: controller),
+          ActivityDashboardScreen(controller: controller),
           LearningJournalScreen(controller: controller),
         ];
 
@@ -50,6 +52,11 @@ class AppShell extends StatelessWidget {
                 icon: Icon(Icons.forum_outlined),
                 selectedIcon: Icon(Icons.forum_rounded),
                 label: 'Speak',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.insights_outlined),
+                selectedIcon: Icon(Icons.insights_rounded),
+                label: 'Activity',
               ),
               NavigationDestination(
                 icon: Icon(Icons.bookmarks_outlined),
