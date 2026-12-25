@@ -334,6 +334,7 @@ void main() {
           .toList();
       expect(topicQuestions.length, greaterThanOrEqualTo(2));
       for (final q in topicQuestions) {
+        expect(q.options.length, 4);
         expect(q.hint, isNotEmpty);
       }
     }
@@ -524,5 +525,89 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('vocab-next-challenge')));
     await tester.pumpAndSettle();
     expect(find.text('Find the Antonym (Opposite)'), findsOneWidget);
+  });
+
+  test('QuizResult persists and tracks best score per quiz', () async {
+    final storage = LocalStorageService(InMemoryStorageBackend());
+    final controller = await _createInitializedController(
+      asGuest: true,
+      storage: storage,
+    );
+
+    await controller.recordQuizResult(
+      quizTitle: 'Quick 5-Question Quiz',
+      correctCount: 4,
+      totalCount: 5,
+      durationSeconds: 32,
+      timed: true,
+    );
+
+    expect(controller.quizResults.length, 1);
+    expect(controller.bestOverallQuizScore, 80);
+    expect(controller.bestQuizAccuracyFor('Quick 5-Question Quiz'), 80);
+
+    final reloaded = GrammoraController(storage: storage);
+    await reloaded.initialize();
+    expect(reloaded.quizResults.length, 1);
+    expect(reloaded.bestOverallQuizScore, 80);
+  });
+
+  testWidgets('MCQ Quiz Hub launches quiz, records score, and shows history',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    final quizzesCard = find.byKey(const ValueKey('home-quizzes-card'));
+    await tester.scrollUntilVisible(quizzesCard, 200);
+    await tester.tap(quizzesCard);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Multiple-Choice Quizzes'), findsOneWidget);
+    expect(find.text('MCQ Grammar Arena'), findsOneWidget);
+
+    // Launch the Nouns topic 2-question MCQ quiz.
+    final nounsTile = find.text('Nouns: Types, Plurals & Possessives');
+    await tester.scrollUntilVisible(nounsTile, 250);
+    await tester.tap(nounsTile);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 1 of 2'), findsOneWidget);
+    expect(find.text('D'), findsOneWidget); // 4 options A..D
+
+    await tester.tap(find.text('speaker\'s'));
+    await tester.pumpAndSettle();
+
+    final checkBtn = find.byKey(const ValueKey('quiz-check-btn'));
+    await tester.scrollUntilVisible(checkBtn, 150);
+    await tester.tap(checkBtn);
+    await tester.pumpAndSettle();
+
+    final nextBtn = find.byKey(const ValueKey('quiz-next-btn'));
+    await tester.scrollUntilVisible(nextBtn, 150);
+    await tester.tap(nextBtn);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Rohan / Friday'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(checkBtn, 150);
+    await tester.tap(checkBtn);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(nextBtn, 150);
+    await tester.tap(nextBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Practice Complete'), findsOneWidget);
+    expect(controller.quizResults.length, 1);
+    expect(controller.quizResults.first.accuracyPercent, 100);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    final recentHeader = find.text('Recent Quiz Scores');
+    await tester.scrollUntilVisible(recentHeader, 250);
+    expect(recentHeader, findsOneWidget);
+    expect(find.text('100%'), findsAtLeastNWidgets(1));
   });
 }

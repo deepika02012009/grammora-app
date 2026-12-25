@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/grammar_models.dart';
 import '../state/grammora_controller.dart';
 import '../widgets/topic_card.dart';
+import 'grammar_quiz_hub_screen.dart';
 import 'grammar_quiz_screen.dart';
 import 'lesson_detail_screen.dart';
 
@@ -84,32 +85,46 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonalIcon(
-                  key: const ValueKey('grammar-mixed-practice-btn'),
-                  onPressed: () {
-                    final filteredIds = topics.map((t) => t.id).toSet();
-                    final subset = widget.controller.questions
-                        .where((q) => filteredIds.contains(q.topicId))
-                        .take(5)
-                        .toList();
-                    final drillQuestions = subset.isNotEmpty
-                        ? subset
-                        : widget.controller.questions.take(5).toList();
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => GrammarQuizScreen(
-                          title: 'Mixed Grammar Practice',
-                          questions: drillQuestions,
-                          controller: widget.controller,
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('grammar-mixed-practice-btn'),
+                    onPressed: () {
+                      final filteredIds = topics.map((t) => t.id).toSet();
+                      final subset = widget.controller.questions
+                          .where((q) => filteredIds.contains(q.topicId))
+                          .take(5)
+                          .toList();
+                      final drillQuestions = subset.isNotEmpty
+                          ? subset
+                          : widget.controller.questions.take(5).toList();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => GrammarQuizScreen(
+                            title: 'Mixed Grammar Practice',
+                            questions: drillQuestions,
+                            controller: widget.controller,
+                          ),
                         ),
+                      );
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Start 5-Question Mixed Practice'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('grammar-quiz-hub-btn'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            GrammarQuizHubScreen(controller: widget.controller),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Start 5-Question Mixed Practice'),
-                ),
+                    ),
+                    icon: const Icon(Icons.quiz_outlined),
+                    label: const Text('All MCQ Quizzes'),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               TextField(

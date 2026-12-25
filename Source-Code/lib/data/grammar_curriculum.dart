@@ -369,6 +369,7 @@ class GrammarCurriculum {
         'speakers notes',
         'speaker\'s',
         'speaker\'s\'',
+        'speakers\'s',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -387,6 +388,7 @@ class GrammarCurriculum {
         'Rohan / friday',
         'rohan / Friday',
         'Rohan / Friday',
+        'rohan / friday',
       ],
       correctIndex: 2,
       ruleExplanation:
@@ -405,6 +407,7 @@ class GrammarCurriculum {
         'I',
         'me',
         'myself',
+        'mine',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -423,6 +426,7 @@ class GrammarCurriculum {
         'it\'s / its',
         'its / it\'s',
         'its / its',
+        'its\' / it\'s',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -441,6 +445,7 @@ class GrammarCurriculum {
         'received',
         'receive',
         'receives',
+        'receiving',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -459,6 +464,7 @@ class GrammarCurriculum {
         'clearly',
         'clear',
         'clearness',
+        'clearing',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -477,6 +483,7 @@ class GrammarCurriculum {
         'meets',
         'is meeting',
         'will met',
+        'have met',
       ],
       correctIndex: 0,
       ruleExplanation:
@@ -495,6 +502,7 @@ class GrammarCurriculum {
         'will launched',
         'will launch',
         'launched tomorrow',
+        'will launches',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -513,6 +521,7 @@ class GrammarCurriculum {
         'encouraging',
         'encouraged',
         'more encourageder',
+        'encourage',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -531,6 +540,7 @@ class GrammarCurriculum {
         'more clearer',
         'clearer',
         'most clear',
+        'clearly',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -549,6 +559,7 @@ class GrammarCurriculum {
         'have',
         'has',
         'are having',
+        'were having',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -567,6 +578,7 @@ class GrammarCurriculum {
         'are',
         'is',
         'were',
+        'have been',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -585,6 +597,7 @@ class GrammarCurriculum {
         'a',
         'an',
         'the',
+        'no article',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -603,6 +616,7 @@ class GrammarCurriculum {
         'an',
         'a',
         'the an',
+        'many',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -621,6 +635,7 @@ class GrammarCurriculum {
         'meet',
         'meeting',
         'met',
+        'meets',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -639,6 +654,7 @@ class GrammarCurriculum {
         'in / on',
         'at / on',
         'on / at',
+        'at / in',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -657,6 +673,7 @@ class GrammarCurriculum {
         'many advices',
         'useful advice',
         'an advice',
+        'few advices',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -675,6 +692,7 @@ class GrammarCurriculum {
         'many / little',
         'much / few',
         'many / few',
+        'much / little',
       ],
       correctIndex: 0,
       ruleExplanation:
@@ -693,6 +711,7 @@ class GrammarCurriculum {
         'has finalized',
         'finalized',
         'have finalized',
+        'will finalize',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -711,6 +730,7 @@ class GrammarCurriculum {
         'completed',
         'has completed',
         'completes',
+        'had complete',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -729,6 +749,7 @@ class GrammarCurriculum {
         'reviewing',
         'to review',
         'review',
+        'reviewed',
       ],
       correctIndex: 0,
       ruleExplanation:
@@ -747,6 +768,7 @@ class GrammarCurriculum {
         'to practice',
         'practice',
         'practices',
+        'practicing',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -765,6 +787,7 @@ class GrammarCurriculum {
         'will arrive',
         'arrives',
         'arrived',
+        'arriving',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -783,6 +806,7 @@ class GrammarCurriculum {
         'am',
         'were',
         'will be',
+        'have been',
       ],
       correctIndex: 1,
       ruleExplanation:
@@ -802,6 +826,7 @@ class GrammarCurriculum {
         'answering',
         'to answer',
         'answer',
+        'answered',
       ],
       correctIndex: 2,
       ruleExplanation:
@@ -820,6 +845,7 @@ class GrammarCurriculum {
         'The client deck will be updated by Friday.',
         'Ananya will update the client deck by Friday.',
         'Updating of the client deck has been scheduled.',
+        'A deck update is being considered around Friday.',
       ],
       correctIndex: 1,
       ruleExplanation:

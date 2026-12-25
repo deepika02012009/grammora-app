@@ -96,6 +96,52 @@ class LearningDecision {
   }
 }
 
+/// Completed multiple-choice grammar quiz attempt stored offline.
+class QuizResult {
+  const QuizResult({
+    required this.id,
+    required this.quizTitle,
+    required this.correctCount,
+    required this.totalCount,
+    required this.durationSeconds,
+    required this.timed,
+    required this.timestampIso,
+  });
+
+  final String id;
+  final String quizTitle;
+  final int correctCount;
+  final int totalCount;
+  final int durationSeconds;
+  final bool timed;
+  final String timestampIso;
+
+  int get accuracyPercent =>
+      totalCount == 0 ? 0 : ((correctCount / totalCount) * 100).round();
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'quizTitle': quizTitle,
+        'correctCount': correctCount,
+        'totalCount': totalCount,
+        'durationSeconds': durationSeconds,
+        'timed': timed,
+        'timestampIso': timestampIso,
+      };
+
+  factory QuizResult.fromJson(Map<String, dynamic> json) {
+    return QuizResult(
+      id: json['id'] as String,
+      quizTitle: json['quizTitle'] as String,
+      correctCount: json['correctCount'] as int,
+      totalCount: json['totalCount'] as int,
+      durationSeconds: (json['durationSeconds'] as int?) ?? 0,
+      timed: (json['timed'] as bool?) ?? false,
+      timestampIso: json['timestampIso'] as String,
+    );
+  }
+}
+
 /// User preferences persisted locally across sessions.
 class AppPreferences {
   const AppPreferences({

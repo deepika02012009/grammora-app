@@ -96,6 +96,7 @@ class GrammoraController extends ChangeNotifier {
 
   AppPreferences _preferences = const AppPreferences();
   List<LearningDecision> _decisions = [];
+  List<QuizResult> _quizResults = [];
   List<UserAccount> _accounts = [];
   Set<String> _savedVocabularyIds = {};
   UserAccount? _currentUser;
@@ -122,6 +123,26 @@ class GrammoraController extends ChangeNotifier {
   List<WordPairChallenge> get wordPairChallenges => VocabularyBank.challenges;
   Set<String> get savedVocabularyIds => Set.unmodifiable(_savedVocabularyIds);
   List<LearningDecision> get decisions => List.unmodifiable(_decisions);
+  List<QuizResult> get quizResults => List.unmodifiable(_quizResults);
+
+  int? bestQuizAccuracyFor(String quizTitle) {
+    final matching = _quizResults.where((r) => r.quizTitle == quizTitle);
+    if (matching.isEmpty) return null;
+    var best = 0;
+    for (final result in matching) {
+      if (result.accuracyPercent > best) best = result.accuracyPercent;
+    }
+    return best;
+  }
+
+  int get bestOverallQuizScore {
+    if (_quizResults.isEmpty) return 0;
+    var best = 0;
+    for (final result in _quizResults) {
+      if (result.accuracyPercent > best) best = result.accuracyPercent;
+    }
+    return best;
+  }
 
   VocabularyWord get featuredVocabularyWord {
     final dayIndex = _clock().day % vocabularyWords.length;
@@ -314,6 +335,7 @@ class GrammoraController extends ChangeNotifier {
   Future<void> initialize() async {
     _preferences = await _storage.loadPreferences();
     _decisions = await _storage.loadDecisions();
+    _quizResults = await _storage.loadQuizResults();
     _accounts = await _storage.loadAccounts();
     _savedVocabularyIds = await _storage.loadSavedVocabularyIds();
 
@@ -666,5 +688,28 @@ class GrammoraController extends ChangeNotifier {
     _savedVocabularyIds = updated;
     notifyListeners();
     await _storage.saveSavedVocabularyIds(_savedVocabularyIds);
+  }
+
+  Future<QuizResult> recordQuizResult({
+    required String quizTitle,
+    required int correctCount,
+    required int totalCount,
+    required int durationSeconds,
+    bool timed = false,
+  }) async {
+    final now = _clock();
+    final result = QuizResult(
+      id: 'quiz-${now.microsecondsSinceEpoch}',
+      quizTitle: quizTitle,
+      correctCount: correctCount,
+      totalCount: totalCount,
+      durationSeconds: durationSeconds,
+      timed: timed,
+      timestampIso: now.toIso8601String(),
+    );
+    _quizResults = [result, ..._quizResults];
+    notifyListeners();
+    await _storage.saveQuizResults(_quizResults);
+    return result;
   }
 }

@@ -74,6 +74,7 @@ class LocalStorageService {
   static const _accountsKey = 'grammora_accounts_v2';
   static const _sessionKey = 'grammora_auth_session_v1';
   static const _savedVocabKey = 'grammora_saved_vocab_v1';
+  static const _quizResultsKey = 'grammora_quiz_results_v1';
 
   final StorageBackend _backend;
 
@@ -134,6 +135,20 @@ class LocalStorageService {
 
   Future<void> saveSavedVocabularyIds(Set<String> ids) async {
     await _backend.setString(_savedVocabKey, jsonEncode(ids.toList()));
+  }
+
+  Future<List<QuizResult>> loadQuizResults() async {
+    final raw = await _backend.getString(_quizResultsKey);
+    if (raw == null || raw.isEmpty) return [];
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map((entry) => QuizResult.fromJson(entry as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> saveQuizResults(List<QuizResult> results) async {
+    final payload = jsonEncode(results.map((item) => item.toJson()).toList());
+    await _backend.setString(_quizResultsKey, payload);
   }
 
   Future<AppPreferences> loadPreferences() async {
