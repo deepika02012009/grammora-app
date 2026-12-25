@@ -386,8 +386,11 @@ void main() {
       expect(entry.meaning, isNotEmpty);
       expect(entry.examples.length, greaterThanOrEqualTo(2));
       expect(entry.synonyms, isNotEmpty);
+      expect(entry.antonyms, isNotEmpty);
       expect(entry.usageTip, isNotEmpty);
     }
+
+    expect(VocabularyBank.challenges.length, 6);
 
     final storage = LocalStorageService(InMemoryStorageBackend());
     final controller = await _createInitializedController(
@@ -417,11 +420,12 @@ void main() {
 
     await tester.enterText(
       find.byKey(const ValueKey('vocab-search-field')),
-      'Concise',
+      'wordy',
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Concise'), findsOneWidget);
+    expect(find.text('Antonyms:'), findsOneWidget);
     expect(
       find.text('Giving clear information using few, well-chosen words.'),
       findsOneWidget,
@@ -430,5 +434,34 @@ void main() {
     await tester.tap(find.byTooltip('Bookmark word').first);
     await tester.pumpAndSettle();
     expect(find.text('Saved (1)'), findsOneWidget);
+  });
+
+  testWidgets('Synonyms & Antonyms practice records decisions and updates score',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('home-vocabulary-card')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Synonyms & Antonyms'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Find the Synonym (Similar)'), findsOneWidget);
+    expect(find.text('Target Word: Concise'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'brief'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Spot on! Saved to your Journal.'), findsOneWidget);
+    expect(find.text('Score: 1/1'), findsOneWidget);
+    expect(controller.decisions.length, 1);
+    expect(controller.decisions.first.topicTitle, 'Synonyms: Concise');
+
+    await tester.tap(find.byKey(const ValueKey('vocab-next-challenge')));
+    await tester.pumpAndSettle();
+    expect(find.text('Find the Antonym (Opposite)'), findsOneWidget);
   });
 }

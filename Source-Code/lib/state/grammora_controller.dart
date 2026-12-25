@@ -28,7 +28,6 @@ class DailyActivityBucket {
     required this.label,
     required this.grammarCount,
     required this.communicationCount,
-    this.vocabularyCount = 0,
     required this.isToday,
   });
 
@@ -36,10 +35,9 @@ class DailyActivityBucket {
   final String label;
   final int grammarCount;
   final int communicationCount;
-  final int vocabularyCount;
   final bool isToday;
 
-  int get totalCount => grammarCount + communicationCount + vocabularyCount;
+  int get totalCount => grammarCount + communicationCount;
 }
 
 /// Aggregated attempts and accuracy for a practiced topic or scenario.
@@ -121,8 +119,7 @@ class GrammoraController extends ChangeNotifier {
   List<GrammarQuestion> get questions => GrammarCurriculum.questions;
   List<CommunicationScenario> get scenarios => CommunicationScenarios.scenarios;
   List<VocabularyWord> get vocabularyWords => VocabularyBank.words;
-  List<SynonymAntonymChallenge> get synonymAntonymChallenges =>
-      VocabularyBank.synonymAntonymChallenges;
+  List<WordPairChallenge> get wordPairChallenges => VocabularyBank.challenges;
   Set<String> get savedVocabularyIds => Set.unmodifiable(_savedVocabularyIds);
   List<LearningDecision> get decisions => List.unmodifiable(_decisions);
 
@@ -267,7 +264,6 @@ class GrammoraController extends ChangeNotifier {
       final day = today.subtract(Duration(days: 6 - offset));
       var grammarCount = 0;
       var communicationCount = 0;
-      var vocabularyCount = 0;
 
       for (final entry in _decisions) {
         final parsed = DateTime.tryParse(entry.timestampIso);
@@ -275,13 +271,10 @@ class GrammoraController extends ChangeNotifier {
         if (parsed.year == day.year &&
             parsed.month == day.month &&
             parsed.day == day.day) {
-          switch (entry.itemType) {
-            case DecisionItemType.grammar:
-              grammarCount++;
-            case DecisionItemType.communication:
-              communicationCount++;
-            case DecisionItemType.vocabulary:
-              vocabularyCount++;
+          if (entry.itemType == DecisionItemType.communication) {
+            communicationCount++;
+          } else {
+            grammarCount++;
           }
         }
       }
@@ -291,7 +284,6 @@ class GrammoraController extends ChangeNotifier {
         label: weekdayLabels[day.weekday - 1],
         grammarCount: grammarCount,
         communicationCount: communicationCount,
-        vocabularyCount: vocabularyCount,
         isToday: offset == 6,
       );
     });
@@ -631,6 +623,32 @@ class GrammoraController extends ChangeNotifier {
     return decision;
   }
 
+  /// Logs a synonym or antonym practice selection to the offline journal.
+  Future<LearningDecision> recordVocabularyDecision({
+    required WordPairChallenge challenge,
+    required int selectedOptionIndex,
+    String userNote = '',
+  }) async {
+    final now = _clock();
+    final decision = LearningDecision(
+      id: '${challenge.id}-${now.microsecondsSinceEpoch}',
+      itemId: challenge.id,
+      itemType: DecisionItemType.vocabulary,
+      topicTitle: '${challenge.relationType.label}s: ${challenge.targetWord}',
+      promptSummary: challenge.contextSentence,
+      selectedChoice: challenge.options[selectedOptionIndex],
+      correctChoice: challenge.correctChoice,
+      isCorrect: selectedOptionIndex == challenge.correctIndex,
+      explanation: challenge.explanation,
+      timestampIso: now.toIso8601String(),
+      userNote: userNote,
+    );
+    _decisions = [decision, ..._decisions];
+    notifyListeners();
+    await _storage.saveDecisions(_decisions);
+    return decision;
+  }
+
   Future<void> toggleBookmark(String decisionId) async {
     _decisions = _decisions.map((item) {
       if (item.id != decisionId) return item;
@@ -648,28 +666,5 @@ class GrammoraController extends ChangeNotifier {
     _savedVocabularyIds = updated;
     notifyListeners();
     await _storage.saveSavedVocabularyIds(_savedVocabularyIds);
-  }
-
-  Future<LearningDecision> recordSynonymAntonymDecision({
-    required SynonymAntonymChallenge challenge,
-    required int selectedOptionIndex,
-  }) async {
-    final now = _clock();
-    final decision = LearningDecision(
-      id: '${challenge.id}-${now.microsecondsSinceEpoch}',
-      itemId: challenge.id,
-      itemType: DecisionItemType.vocabulary,
-      topicTitle: '${challenge.word} (${challenge.relationType.label})',
-      promptSummary: challenge.prompt,
-      selectedChoice: challenge.options[selectedOptionIndex],
-      correctChoice: challenge.correctChoice,
-      isCorrect: selectedOptionIndex == challenge.correctIndex,
-      explanation: challenge.explanation,
-      timestampIso: now.toIso8601String(),
-    );
-    _decisions = [decision, ..._decisions];
-    notifyListeners();
-    await _storage.saveDecisions(_decisions);
-    return decision;
   }
 }

@@ -1,6 +1,6 @@
 import 'grammar_models.dart';
 
-/// Identifies whether a vocabulary drill targets a synonym or an antonym.
+/// Whether a vocabulary drill asks for a similar or opposite word.
 enum WordRelationType {
   synonym('Synonym'),
   antonym('Antonym');
@@ -9,30 +9,7 @@ enum WordRelationType {
   final String label;
 }
 
-/// Interactive challenge for practicing word synonyms and antonyms.
-class SynonymAntonymChallenge {
-  const SynonymAntonymChallenge({
-    required this.id,
-    required this.word,
-    required this.relationType,
-    required this.prompt,
-    required this.options,
-    required this.correctIndex,
-    required this.explanation,
-  });
-
-  final String id;
-  final String word;
-  final WordRelationType relationType;
-  final String prompt;
-  final List<String> options;
-  final int correctIndex;
-  final String explanation;
-
-  String get correctChoice => options[correctIndex];
-}
-
-/// An offline vocabulary entry with meaning, examples, synonyms, and antonyms.
+/// An offline vocabulary entry with meanings, examples, synonyms, and antonyms.
 class VocabularyWord {
   const VocabularyWord({
     required this.id,
@@ -57,4 +34,27 @@ class VocabularyWord {
   final List<String> synonyms;
   final List<String> antonyms;
   final String usageTip;
+}
+
+/// An interactive synonym or antonym practice question with rationale.
+class WordPairChallenge {
+  const WordPairChallenge({
+    required this.id,
+    required this.targetWord,
+    required this.relationType,
+    required this.contextSentence,
+    required this.options,
+    required this.correctIndex,
+    required this.explanation,
+  });
+
+  final String id;
+  final String targetWord;
+  final WordRelationType relationType;
+  final String contextSentence;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+
+  String get correctChoice => options[correctIndex];
 }

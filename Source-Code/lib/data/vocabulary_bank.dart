@@ -18,7 +18,7 @@ class VocabularyBank {
         'She added a short example to clarify her main point.',
       ],
       synonyms: ['explain', 'simplify', 'clear up'],
-      antonyms: ['confuse', 'obscure', 'complicate'],
+      antonyms: ['confuse', 'muddy', 'complicate'],
       usageTip: 'Great for polite questions: "Just to clarify..."',
     ),
     VocabularyWord(
@@ -33,7 +33,7 @@ class VocabularyBank {
         'That grammar tip is very relevant to today\'s lesson.',
       ],
       synonyms: ['related', 'applicable', 'connected'],
-      antonyms: ['unrelated', 'irrelevant', 'off-topic'],
+      antonyms: ['irrelevant', 'unrelated', 'off-topic'],
       usageTip: 'Often paired with "to": "relevant to the topic".',
     ),
     VocabularyWord(
@@ -63,7 +63,7 @@ class VocabularyBank {
         'Please confirm that you received the updated schedule.',
       ],
       synonyms: ['verify', 'double-check', 'affirm'],
-      antonyms: ['deny', 'contradict', 'doubt'],
+      antonyms: ['deny', 'cancel', 'contradict'],
       usageTip: 'Ideal in short follow-up emails to avoid misunderstandings.',
     ),
     VocabularyWord(
@@ -93,7 +93,7 @@ class VocabularyBank {
         'A concise answer is often stronger than a long explanation.',
       ],
       synonyms: ['brief', 'succinct', 'compact'],
-      antonyms: ['wordy', 'lengthy', 'rambling'],
+      antonyms: ['wordy', 'rambling', 'lengthy'],
       usageTip: 'Use it as a compliment for clear writing or speaking.',
     ),
     VocabularyWord(
@@ -123,7 +123,7 @@ class VocabularyBank {
         'We had a constructive discussion about next month\'s goals.',
       ],
       synonyms: ['helpful', 'productive', 'supportive'],
-      antonyms: ['destructive', 'harsh', 'unhelpful'],
+      antonyms: ['destructive', 'harsh', 'discouraging'],
       usageTip: 'Commonly paired with "feedback", "criticism", or "dialogue".',
     ),
     VocabularyWord(
@@ -168,7 +168,7 @@ class VocabularyBank {
         'Reading aloud helps you become a more articulate speaker.',
       ],
       synonyms: ['fluent', 'eloquent', 'expressive'],
-      antonyms: ['inarticulate', 'mumbled', 'unclear'],
+      antonyms: ['inarticulate', 'hesitant', 'unclear'],
       usageTip: 'Also works as a verb ("to articulate an idea clearly").',
     ),
     VocabularyWord(
@@ -183,71 +183,71 @@ class VocabularyBank {
         'There is an important nuance between "may" and "might".',
       ],
       synonyms: ['subtlety', 'shade of meaning', 'detail'],
-      antonyms: ['bluntness', 'oversimplification', 'sameness'],
+      antonyms: ['obviousness', 'bluntness', 'oversimplification'],
       usageTip: 'Useful when comparing polite vs. direct phrasing.',
     ),
   ];
 
-  static const List<SynonymAntonymChallenge> synonymAntonymChallenges = [
-    SynonymAntonymChallenge(
-      id: 'syn-concise',
-      word: 'Concise',
+  static const List<WordPairChallenge> challenges = [
+    WordPairChallenge(
+      id: 'pair-syn-concise',
+      targetWord: 'Concise',
       relationType: WordRelationType.synonym,
-      prompt: 'Choose the closest SYNONYM for "Concise":',
-      options: ['wordy', 'succinct', 'hesitant'],
+      contextSentence: 'Please write a concise summary of the meeting.',
+      options: ['brief', 'rambling', 'uncertain'],
+      correctIndex: 0,
+      explanation:
+          '"Brief" shares the meaning of "concise"—expressing key points clearly in few words.',
+    ),
+    WordPairChallenge(
+      id: 'pair-ant-concise',
+      targetWord: 'Concise',
+      relationType: WordRelationType.antonym,
+      contextSentence: 'Instead of a concise reply, the email felt ____.',
+      options: ['succinct', 'wordy', 'clear'],
       correctIndex: 1,
       explanation:
-          '"Succinct" and "concise" both mean expressing ideas clearly in just a few words, whereas "wordy" is the opposite.',
+          '"Wordy" is the opposite of "concise", meaning it uses too many unnecessary words.',
     ),
-    SynonymAntonymChallenge(
-      id: 'ant-proactive',
-      word: 'Proactive',
+    WordPairChallenge(
+      id: 'pair-syn-clarify',
+      targetWord: 'Clarify',
+      relationType: WordRelationType.synonym,
+      contextSentence: 'Could you clarify the deadline for this task?',
+      options: ['explain', 'confuse', 'ignore'],
+      correctIndex: 0,
+      explanation:
+          '"Explain" matches "clarify" because both mean making an idea easier to understand.',
+    ),
+    WordPairChallenge(
+      id: 'pair-ant-proactive',
+      targetWord: 'Proactive',
       relationType: WordRelationType.antonym,
-      prompt: 'Choose the best ANTONYM (opposite) for "Proactive":',
+      contextSentence: 'Rather than being proactive, their response was ____.',
       options: ['prepared', 'reactive', 'helpful'],
       correctIndex: 1,
       explanation:
-          '"Proactive" means acting ahead of time; "reactive" means waiting until a problem happens.',
+          '"Reactive" means waiting for problems to happen first, the direct opposite of "proactive".',
     ),
-    SynonymAntonymChallenge(
-      id: 'syn-clarify',
-      word: 'Clarify',
+    WordPairChallenge(
+      id: 'pair-syn-acknowledge',
+      targetWord: 'Acknowledge',
       relationType: WordRelationType.synonym,
-      prompt: 'Choose the closest SYNONYM for "Clarify":',
-      options: ['simplify', 'confuse', 'ignore'],
-      correctIndex: 0,
-      explanation:
-          '"Simplify" and "clarify" both mean making something easier to understand; "confuse" is an antonym.',
-    ),
-    SynonymAntonymChallenge(
-      id: 'ant-acknowledge',
-      word: 'Acknowledge',
-      relationType: WordRelationType.antonym,
-      prompt: 'Choose the best ANTONYM (opposite) for "Acknowledge":',
-      options: ['recognize', 'ignore', 'verify'],
+      contextSentence: 'Please acknowledge receipt of the attached file.',
+      options: ['overlook', 'recognize', 'delay'],
       correctIndex: 1,
       explanation:
-          'To "acknowledge" is to show you received or noticed something, while to "ignore" is to leave it unacknowledged.',
+          '"Recognize" (or confirm noticing something) is a close synonym of "acknowledge".',
     ),
-    SynonymAntonymChallenge(
-      id: 'syn-constructive',
-      word: 'Constructive',
-      relationType: WordRelationType.synonym,
-      prompt: 'Choose the closest SYNONYM for "Constructive":',
-      options: ['productive', 'harsh', 'irrelevant'],
-      correctIndex: 0,
-      explanation:
-          '"Constructive" and "productive" describe helpful feedback meant to improve outcomes.',
-    ),
-    SynonymAntonymChallenge(
-      id: 'ant-empathy',
-      word: 'Empathy',
+    WordPairChallenge(
+      id: 'pair-ant-constructive',
+      targetWord: 'Constructive',
       relationType: WordRelationType.antonym,
-      prompt: 'Choose the best ANTONYM (opposite) for "Empathy":',
-      options: ['compassion', 'indifference', 'understanding'],
-      correctIndex: 1,
+      contextSentence: 'Helpful coaching feels constructive, not ____.',
+      options: ['supportive', 'productive', 'destructive'],
+      correctIndex: 2,
       explanation:
-          '"Empathy" means caring and understanding how someone feels; "indifference" means showing no concern at all.',
+          '"Destructive" tears down without helping, making it the antonym of "constructive".',
     ),
   ];
 }

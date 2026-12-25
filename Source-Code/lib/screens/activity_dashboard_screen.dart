@@ -43,7 +43,7 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen> {
     final totalAvailableTopics =
         controller.topics.length + controller.scenarios.length;
     final grammarEntries = filtered
-        .where((e) => e.itemType == DecisionItemType.grammar)
+        .where((e) => e.itemType != DecisionItemType.communication)
         .toList();
     final commEntries = filtered
         .where((e) => e.itemType == DecisionItemType.communication)
@@ -204,9 +204,9 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen> {
                                 entry.itemType == DecisionItemType.grammar
                                     ? Icons.spellcheck_rounded
                                     : entry.itemType ==
-                                            DecisionItemType.communication
-                                        ? Icons.forum_rounded
-                                        : Icons.translate_rounded,
+                                            DecisionItemType.vocabulary
+                                        ? Icons.translate_rounded
+                                        : Icons.forum_rounded,
                                 color: entry.isCorrect
                                     ? semantic.success
                                     : semantic.warning,
