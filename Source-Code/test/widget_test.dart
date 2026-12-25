@@ -6,6 +6,8 @@ import 'package:grammora/data/grammar_curriculum.dart';
 import 'package:grammora/data/vocabulary_bank.dart';
 import 'package:grammora/data/writing_activities.dart';
 import 'package:grammora/main.dart';
+import 'package:grammora/services/api_client.dart';
+import 'package:grammora/services/api_transport.dart';
 import 'package:grammora/services/local_storage_service.dart';
 import 'package:grammora/services/password_security.dart';
 import 'package:grammora/state/grammora_controller.dart';
@@ -967,4 +969,71 @@ void main() {
     expect(find.text('Vocabulary Saved'), findsOneWidget);
     expect(find.text('Writing Prompts'), findsOneWidget);
   });
+
+  test('GrammoraApiClient syncs auth and decisions with controller', () async {
+    final recordedRequests = <String>[];
+    final transport = _RecordingApiTransport((method, url, headers, body) {
+      recordedRequests.add('$method $url');
+      if (url.endsWith('/api/auth/register')) {
+        return const ApiResponse(
+          statusCode: 201,
+          body: '{"token":"tok-123"}',
+        );
+      }
+      return const ApiResponse(statusCode: 200, body: '{}');
+    });
+
+    final apiClient = GrammoraApiClient(
+      baseUrl: 'http://localhost:8081',
+      transport: transport,
+    );
+    final controller = GrammoraController(
+      storage: LocalStorageService(InMemoryStorageBackend()),
+      apiClient: apiClient,
+    );
+    await controller.initialize();
+
+    await controller.registerUser(
+      name: 'Aarav Sharma',
+      email: 'aarav@example.com',
+      password: 'PasswordA1!',
+    );
+    expect(apiClient.bearerToken, 'tok-123');
+
+    await controller.recordGrammarDecision(
+      question: controller.questions.first,
+      selectedOptionIndex: controller.questions.first.correctIndex,
+    );
+    await controller.signOut();
+    expect(apiClient.bearerToken, isNull);
+    expect(
+      recordedRequests,
+      containsAll([
+        'POST http://localhost:8081/api/auth/register',
+        'POST http://localhost:8081/api/decisions',
+        'POST http://localhost:8081/api/auth/logout',
+      ]),
+    );
+  });
+}
+
+class _RecordingApiTransport implements ApiTransport {
+  _RecordingApiTransport(this._handler);
+
+  final ApiResponse Function(
+    String method,
+    String url,
+    Map<String, String> headers,
+    String? body,
+  ) _handler;
+
+  @override
+  Future<ApiResponse> send({
+    required String method,
+    required String url,
+    required Map<String, String> headers,
+    String? body,
+  }) async {
+    return _handler(method, url, headers, body);
+  }
 }

@@ -10,6 +10,7 @@ import '../models/learning_record.dart';
 import '../models/user_account.dart';
 import '../models/vocabulary_models.dart';
 import '../models/writing_models.dart';
+import '../services/api_client.dart';
 import '../services/local_storage_service.dart';
 import '../services/password_security.dart';
 
@@ -114,8 +115,10 @@ class AuthActionResult {
 class GrammoraController extends ChangeNotifier {
   GrammoraController({
     required LocalStorageService storage,
+    GrammoraApiClient? apiClient,
     DateTime Function()? clock,
   })  : _storage = storage,
+        _apiClient = apiClient,
         _clock = clock ?? DateTime.now;
 
   static const int maxFailedAttempts = 5;
@@ -123,6 +126,7 @@ class GrammoraController extends ChangeNotifier {
   static const Duration sessionDuration = Duration(days: 7);
 
   final LocalStorageService _storage;
+  final GrammoraApiClient? _apiClient;
   final DateTime Function() _clock;
 
   bool _initialized = false;
@@ -635,6 +639,11 @@ class GrammoraController extends ChangeNotifier {
 
     await _storage.saveAccounts(_accounts);
     await _storage.saveSession(session);
+    await _syncSafe(() => _apiClient?.register(
+          name: cleanName,
+          email: cleanEmail,
+          password: password,
+        ));
     return const AuthActionResult(success: true);
   }
 
@@ -722,6 +731,10 @@ class GrammoraController extends ChangeNotifier {
 
     await _storage.saveAccounts(_accounts);
     await _storage.saveSession(session);
+    await _syncSafe(() => _apiClient?.login(
+          email: cleanEmail,
+          password: password,
+        ));
     return const AuthActionResult(success: true);
   }
 
@@ -764,6 +777,16 @@ class GrammoraController extends ChangeNotifier {
     _resetInMemoryProgress();
     notifyListeners();
     await _storage.saveSession(null);
+    await _syncSafe(() => _apiClient?.logout());
+  }
+
+  Future<void> _syncSafe(Future<Object?>? Function() action) async {
+    if (_apiClient == null) return;
+    try {
+      await action();
+    } catch (_) {
+      // Offline-first: local storage remains authoritative when backend is unreachable.
+    }
   }
 
   static bool isValidEmail(String email) {
@@ -784,6 +807,9 @@ class GrammoraController extends ChangeNotifier {
     _preferences = _preferences.copyWith(themeMode: nextMode);
     notifyListeners();
     await _storage.savePreferences(_preferences, userId: activeStorageUserId);
+    await _syncSafe(
+      () => _apiClient?.updatePreferences(themeMode: nextMode.name),
+    );
   }
 
   /// Updates and persists the user's daily learning target (e.g., 3, 5, or 10).
@@ -792,6 +818,7 @@ class GrammoraController extends ChangeNotifier {
     _preferences = _preferences.copyWith(dailyGoal: goal);
     notifyListeners();
     await _storage.savePreferences(_preferences, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.updatePreferences(dailyGoal: goal));
   }
 
   Future<void> answerQuickQuestion(int optionIndex) async {
@@ -837,6 +864,7 @@ class GrammoraController extends ChangeNotifier {
     _decisions = [decision, ..._decisions];
     notifyListeners();
     await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.pushDecision(decision));
     return decision;
   }
 
@@ -863,6 +891,7 @@ class GrammoraController extends ChangeNotifier {
     _decisions = [decision, ..._decisions];
     notifyListeners();
     await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.pushDecision(decision));
     return decision;
   }
 
@@ -889,6 +918,7 @@ class GrammoraController extends ChangeNotifier {
     _decisions = [decision, ..._decisions];
     notifyListeners();
     await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.pushDecision(decision));
     return decision;
   }
 
@@ -899,6 +929,7 @@ class GrammoraController extends ChangeNotifier {
     }).toList();
     notifyListeners();
     await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.toggleDecisionBookmark(decisionId));
   }
 
   Future<void> toggleSavedVocabulary(String wordId) async {
@@ -912,6 +943,7 @@ class GrammoraController extends ChangeNotifier {
       _savedVocabularyIds,
       userId: activeStorageUserId,
     );
+    await _syncSafe(() => _apiClient?.toggleVocabularyBookmark(wordId));
   }
 
   Future<QuizResult> recordQuizResult({
@@ -934,6 +966,7 @@ class GrammoraController extends ChangeNotifier {
     _quizResults = [result, ..._quizResults];
     notifyListeners();
     await _storage.saveQuizResults(_quizResults, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.pushQuizResult(result));
     return result;
   }
 
@@ -959,6 +992,7 @@ class GrammoraController extends ChangeNotifier {
     _decisions = [decision, ..._decisions];
     notifyListeners();
     await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.pushDecision(decision));
     return decision;
   }
 
@@ -1001,6 +1035,8 @@ class GrammoraController extends ChangeNotifier {
       userId: activeStorageUserId,
     );
     await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
+    await _syncSafe(() => _apiClient?.pushWritingEntry(entry));
+    await _syncSafe(() => _apiClient?.pushDecision(decision));
     return entry;
   }
 

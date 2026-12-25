@@ -1,0 +1,14 @@
+{
+  "name": "grammora-backend",
+  "version": "1.0.0",
+  "description": "SQLite-backed REST API server for the Grammora English learning application.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

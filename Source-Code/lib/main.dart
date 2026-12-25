@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/app_shell.dart';
 import 'screens/registration_screen.dart';
+import 'services/api_client.dart';
 import 'services/local_storage_service.dart';
 import 'state/grammora_controller.dart';
 import 'theme/app_theme.dart';
@@ -9,7 +10,11 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = await LocalStorageService.create();
-  final controller = GrammoraController(storage: storage);
+  final apiClient = GrammoraApiClient();
+  final controller = GrammoraController(
+    storage: storage,
+    apiClient: apiClient,
+  );
   await controller.initialize();
   runApp(GrammoraApp(controller: controller));
 }
