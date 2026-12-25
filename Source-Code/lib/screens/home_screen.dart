@@ -591,7 +591,7 @@ class _SkillMasterySection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            ...masteryMap.entries.map((entry) {
+            ...masteryMap.entries.take(6).map((entry) {
               final percent = (entry.value * 100).round();
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),

@@ -308,9 +308,16 @@ void main() {
     expect(find.text('100%'), findsAtLeastNWidgets(1));
   });
 
-  test('All 8 grammar topics include simple rules, examples, and questions', () {
+  test('All 13 grammar topics include simple rules, examples, and questions', () {
     final topics = GrammarCurriculum.topics;
-    expect(topics.length, 8);
+    expect(topics.length, 13);
+
+    final categories = topics.map((t) => t.category).toSet();
+    expect(
+      categories,
+      containsAll(['Nouns', 'Pronouns', 'Verbs', 'Verb Tenses', 'Adjectives']),
+    );
+
     for (final topic in topics) {
       expect(topic.rules.length, greaterThanOrEqualTo(2));
       for (final rule in topic.rules) {
@@ -318,6 +325,7 @@ void main() {
         expect(rule.explanation, isNotEmpty);
         expect(rule.correctExample, isNotEmpty);
         expect(rule.incorrectExample, isNotEmpty);
+        expect(rule.quickTip, isNotEmpty);
       }
       final hasQuestion =
           GrammarCurriculum.questions.any((q) => q.topicId == topic.id);
@@ -325,7 +333,7 @@ void main() {
     }
   });
 
-  testWidgets('Grammar Hub searches topics and opens LessonDetailScreen',
+  testWidgets('Grammar Hub filters Nouns/Pronouns/Verbs/Tenses/Adjectives and opens lesson',
       (tester) async {
     final controller = await _createInitializedController(asGuest: true);
 
@@ -342,32 +350,29 @@ void main() {
 
     expect(
       find.text(
-        '8 topics with simple explanations, examples, and quick tips.',
+        '13 topics with simple explanations, examples, and quick tips.',
       ),
       findsOneWidget,
     );
 
-    await tester.enterText(
-      find.byKey(const ValueKey('grammar-search-field')),
-      'Conditionals',
-    );
+    // Filter by Adjectives category chip.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Adjectives'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Conditionals (If-Clauses)'), findsOneWidget);
-    expect(find.text('Subject-Verb Agreement'), findsNothing);
+    expect(
+      find.text('Adjectives: Comparisons & -ed / -ing'),
+      findsOneWidget,
+    );
+    expect(find.text('Pronouns: Subject, Object & Possessive'), findsNothing);
 
-    await tester.tap(find.text('Conditionals (If-Clauses)'));
+    await tester.tap(find.text('Adjectives: Comparisons & -ed / -ing'));
     await tester.pumpAndSettle();
 
     expect(find.text('Simple Explanations & Examples'), findsOneWidget);
-    expect(find.text('Real future plans (First Conditional)'), findsOneWidget);
     expect(
-      find.text('If the client approves today, we will start tomorrow.'),
+      find.text('Use -er or "more", never both together'),
       findsOneWidget,
     );
-    expect(
-      find.text('Try a Quick Check'),
-      findsOneWidget,
-    );
+    expect(find.text('Try a Quick Check'), findsOneWidget);
   });
 }

@@ -6,6 +6,141 @@ class GrammarCurriculum {
 
   static const List<GrammarTopic> topics = [
     GrammarTopic(
+      id: 'nouns-essentials',
+      title: 'Nouns: Types, Plurals & Possessives',
+      category: 'Nouns',
+      level: GrammarLevel.beginner,
+      summary:
+          'Name people, places, ideas, plurals, and ownership accurately in everyday writing.',
+      estimatedMinutes: 5,
+      rules: [
+        GrammarRule(
+          heading: 'Common vs. Proper Nouns',
+          explanation:
+              'Common nouns name general things (city, teacher), while proper nouns name specific ones and always start with a capital letter (London, Ms. Rao).',
+          correctExample: 'My mentor, Priya, lives in Bengaluru.',
+          incorrectExample: 'My mentor, priya, lives in bengaluru.',
+          quickTip: 'Capitalize specific names of people, places, days, and months.',
+        ),
+        GrammarRule(
+          heading: 'Apostrophes show ownership, not plurals',
+          explanation:
+              'Add "\'s" to a singular noun to show ownership ("the student\'s notes"), and put the apostrophe after "s" for plural owners ("the students\' lounge").',
+          correctExample: 'The manager\'s feedback helped all three teams.',
+          incorrectExample: 'The managers feedback helped all three team\'s.',
+          quickTip: 'Never add an apostrophe just to make a regular noun plural.',
+        ),
+      ],
+    ),
+    GrammarTopic(
+      id: 'pronouns-clarity',
+      title: 'Pronouns: Subject, Object & Possessive',
+      category: 'Pronouns',
+      level: GrammarLevel.beginner,
+      summary:
+          'Choose the right pronoun (I vs. me, who vs. whom, its vs. it\'s) without guesswork.',
+      estimatedMinutes: 5,
+      rules: [
+        GrammarRule(
+          heading: 'Use object pronouns after prepositions',
+          explanation:
+              'After words like "between", "for", "with", and "to", always use object pronouns (me, him, her, us, them)—never "I" or "he".',
+          correctExample: 'Let\'s keep this update between you and me.',
+          incorrectExample: 'Let\'s keep this update between you and I.',
+          quickTip: 'Drop the other person to test: "for me" sounds natural, "for I" does not.',
+        ),
+        GrammarRule(
+          heading: 'Its (ownership) vs. It\'s (it is)',
+          explanation:
+              '"Its" shows something belongs to an object or animal, whereas "it\'s" is always short for "it is" or "it has".',
+          correctExample: 'The phone lost its signal, so it\'s reconnecting now.',
+          incorrectExample: 'The phone lost it\'s signal, so its reconnecting now.',
+          quickTip: 'Try replacing it with "it is"—if it makes sense, use "it\'s".',
+        ),
+      ],
+    ),
+    GrammarTopic(
+      id: 'verbs-foundations',
+      title: 'Verbs: Action, Linking & Helping',
+      category: 'Verbs',
+      level: GrammarLevel.beginner,
+      summary:
+          'Understand main action verbs, linking verbs, and helping verbs like do, does, and did.',
+      estimatedMinutes: 5,
+      rules: [
+        GrammarRule(
+          heading: 'Use base verbs after "do", "does", and "did"',
+          explanation:
+              'When you ask a question or make a negative with "do/does/did", the helping verb carries the tense, so the main verb stays in base form.',
+          correctExample: 'Did you send the agenda before the meeting?',
+          incorrectExample: 'Did you sent the agenda before the meeting?',
+          quickTip: 'Think "one past marker is enough": "Did" already shows past time.',
+        ),
+        GrammarRule(
+          heading: 'Linking verbs describe a state, not an action',
+          explanation:
+              'Verbs like "be", "seem", "feel", "look", and "taste" connect the subject to a description (adjective), not an adverb.',
+          correctExample: 'Your presentation looks clear and well organized.',
+          incorrectExample: 'Your presentation looks clearly and well organized.',
+          quickTip: 'If you can swap the verb with "is" ("looks clear" → "is clear"), it is a linking verb.',
+        ),
+      ],
+    ),
+    GrammarTopic(
+      id: 'tenses-core',
+      title: 'Tenses: Present, Past & Future Basics',
+      category: 'Verb Tenses',
+      level: GrammarLevel.beginner,
+      summary:
+          'Express daily habits, actions happening right now, past events, and future plans clearly.',
+      estimatedMinutes: 6,
+      rules: [
+        GrammarRule(
+          heading: 'Simple Present (habits) vs. Present Continuous (now)',
+          explanation:
+              'Use Simple Present for routines and facts ("I read daily"), and Present Continuous (am/is/are + -ing) for actions happening right now.',
+          correctExample: 'She writes weekly reports, and right now she is editing one.',
+          incorrectExample: 'She is writing weekly reports every Friday morning.',
+          quickTip: 'Routine words like "always", "usually", and "every day" pair with Simple Present.',
+        ),
+        GrammarRule(
+          heading: 'Simple Past vs. Simple Future',
+          explanation:
+              'Use Simple Past for completed actions ("visited yesterday"), and "will + base verb" or "going to" for future plans.',
+          correctExample: 'We reviewed the slides yesterday and will present tomorrow.',
+          incorrectExample: 'We review the slides yesterday and will presented tomorrow.',
+          quickTip: 'Never add "-ed" or "-s" after "will"—always keep the base verb.',
+        ),
+      ],
+    ),
+    GrammarTopic(
+      id: 'adjectives-descriptive',
+      title: 'Adjectives: Comparisons & -ed / -ing',
+      category: 'Adjectives',
+      level: GrammarLevel.beginner,
+      summary:
+          'Describe people, ideas, and comparisons naturally without double comparatives.',
+      estimatedMinutes: 5,
+      rules: [
+        GrammarRule(
+          heading: 'Use -er or "more", never both together',
+          explanation:
+              'Short one-syllable adjectives take "-er" ("faster"), while longer adjectives take "more" ("more helpful"). Never combine both.',
+          correctExample: 'This checklist is clearer and more practical than the old one.',
+          incorrectExample: 'This checklist is more clearer than the old one.',
+          quickTip: 'One comparison marker per adjective: either "-er" OR "more".',
+        ),
+        GrammarRule(
+          heading: 'Adjectives ending in "-ed" vs. "-ing"',
+          explanation:
+              '"-ed" adjectives describe how a person feels ("interested", "excited"), while "-ing" adjectives describe what causes the feeling ("interesting", "exciting").',
+          correctExample: 'The workshop was engaging, so the learners felt motivated.',
+          incorrectExample: 'The workshop was engaged, so the learners felt motivating.',
+          quickTip: '"-ed" = experienced by a person; "-ing" = inspiring the feeling.',
+        ),
+      ],
+    ),
+    GrammarTopic(
       id: 'subject-verb-agreement',
       title: 'Subject-Verb Agreement',
       category: 'Sentence Basics',
@@ -89,7 +224,7 @@ class GrammarCurriculum {
     GrammarTopic(
       id: 'countable-uncountable',
       title: 'Countable vs. Uncountable Nouns',
-      category: 'Nouns & Quantifiers',
+      category: 'Nouns',
       level: GrammarLevel.beginner,
       summary:
           'Avoid common plural mistakes with words like advice, information, and feedback.',
@@ -224,6 +359,91 @@ class GrammarCurriculum {
   ];
 
   static const List<GrammarQuestion> questions = [
+    GrammarQuestion(
+      id: 'q-nouns-possessive',
+      topicId: 'nouns-essentials',
+      topicTitle: 'Nouns: Types, Plurals & Possessives',
+      prompt: 'Choose the accurate possessive noun:',
+      sentenceWithBlank: 'We reviewed the ____ notes before the presentation.',
+      options: [
+        'speakers notes',
+        'speaker\'s',
+        'speaker\'s\'',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Use an apostrophe + s ("speaker\'s") to show that the notes belong to one speaker.',
+      commonTrap:
+          'Leaving out the apostrophe or adding extra plural punctuation.',
+    ),
+    GrammarQuestion(
+      id: 'q-pronouns-object',
+      topicId: 'pronouns-clarity',
+      topicTitle: 'Pronouns: Subject, Object & Possessive',
+      prompt: 'Select the accurate pronoun after a preposition:',
+      sentenceWithBlank: 'Please share the final draft with Priya and ____.',
+      options: [
+        'I',
+        'me',
+        'myself',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'After the preposition "with", use the object pronoun "me" ("with me", not "with I").',
+      commonTrap:
+          'Using "and I" at the end of a sentence even when it is the object of a preposition.',
+    ),
+    GrammarQuestion(
+      id: 'q-verbs-did-base',
+      topicId: 'verbs-foundations',
+      topicTitle: 'Verbs: Action, Linking & Helping',
+      prompt: 'Complete the past-tense question accurately:',
+      sentenceWithBlank: 'Did the team ____ the updated schedule on time?',
+      options: [
+        'received',
+        'receive',
+        'receives',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Because "Did" already marks the past tense, the main verb stays in its base form ("receive").',
+      commonTrap:
+          'Putting both "Did" and a past "-ed" verb ("Did... received") in the same question.',
+    ),
+    GrammarQuestion(
+      id: 'q-tenses-habit',
+      topicId: 'tenses-core',
+      topicTitle: 'Tenses: Present, Past & Future Basics',
+      prompt: 'Choose the verb form for a weekly routine:',
+      sentenceWithBlank: 'Our study group ____ every Wednesday evening.',
+      options: [
+        'meets',
+        'is meeting',
+        'will met',
+      ],
+      correctIndex: 0,
+      ruleExplanation:
+          'Regular habits marked by "every Wednesday" use Simple Present ("meets").',
+      commonTrap:
+          'Using Present Continuous ("is meeting") for a long-term recurring habit.',
+    ),
+    GrammarQuestion(
+      id: 'q-adjectives-ed-ing',
+      topicId: 'adjectives-descriptive',
+      topicTitle: 'Adjectives: Comparisons & -ed / -ing',
+      prompt: 'Pick the adjective that describes how someone feels:',
+      sentenceWithBlank: 'The learners felt ____ after solving all five challenges.',
+      options: [
+        'encouraging',
+        'encouraged',
+        'more encourageder',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Use "-ed" adjectives ("encouraged") to describe a person\'s feeling, and "-ing" for the thing causing it.',
+      commonTrap:
+          'Confusing "encouraging" (helpful/inspiring) with "encouraged" (how the person feels).',
+    ),
     GrammarQuestion(
       id: 'q-subject-everyone',
       topicId: 'subject-verb-agreement',

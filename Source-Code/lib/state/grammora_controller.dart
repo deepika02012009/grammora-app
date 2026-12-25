@@ -181,15 +181,23 @@ class GrammoraController extends ChangeNotifier {
 
   /// Computes progress ratio (0..1) per skill category for the Home mastery strip.
   Map<String, double> get skillMasteryByCategory {
-    final Map<String, double> result = {};
+    final Map<String, Set<String>> titlesByCategory = {};
     for (final topic in topics) {
-      final matching =
-          _decisions.where((d) => d.topicTitle == topic.title).toList();
+      titlesByCategory
+          .putIfAbsent(topic.category, () => <String>{})
+          .add(topic.title);
+    }
+
+    final Map<String, double> result = {};
+    for (final entry in titlesByCategory.entries) {
+      final matching = _decisions
+          .where((d) => entry.value.contains(d.topicTitle))
+          .toList();
       if (matching.isEmpty) {
-        result[topic.category] = 0.0;
+        result[entry.key] = 0.0;
       } else {
         final correct = matching.where((d) => d.isCorrect).length;
-        result[topic.category] = (correct / matching.length).clamp(0.15, 1.0);
+        result[entry.key] = (correct / matching.length).clamp(0.15, 1.0);
       }
     }
     final commDecisions = _decisions

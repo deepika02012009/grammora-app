@@ -5,7 +5,7 @@ import '../state/grammora_controller.dart';
 import '../widgets/topic_card.dart';
 import 'lesson_detail_screen.dart';
 
-/// Grammar topic directory with search, difficulty filters, and full lessons.
+/// Grammar topic directory with search, level/category filters, and full lessons.
 class GrammarHubScreen extends StatefulWidget {
   const GrammarHubScreen({
     super.key,
@@ -21,6 +21,7 @@ class GrammarHubScreen extends StatefulWidget {
 class _GrammarHubScreenState extends State<GrammarHubScreen> {
   final _searchController = TextEditingController();
   GrammarLevel? _selectedLevel;
+  String? _selectedCategory;
   String _query = '';
 
   @override
@@ -29,10 +30,21 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
     super.dispose();
   }
 
+  List<String> _categories() {
+    final seen = <String>{};
+    for (final topic in widget.controller.topics) {
+      seen.add(topic.category);
+    }
+    return seen.toList();
+  }
+
   List<GrammarTopic> _filteredTopics() {
     final normalized = _query.trim().toLowerCase();
     return widget.controller.topics.where((topic) {
       if (_selectedLevel != null && topic.level != _selectedLevel) {
+        return false;
+      }
+      if (_selectedCategory != null && topic.category != _selectedCategory) {
         return false;
       }
       if (normalized.isEmpty) return true;
@@ -52,6 +64,7 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final categories = _categories();
     final topics = _filteredTopics();
 
     return SafeArea(
@@ -75,7 +88,8 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
-                  hintText: 'Search grammar topics (e.g. articles, if, verbs)',
+                  hintText:
+                      'Search nouns, pronouns, verbs, tenses, adjectives...',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _query.isEmpty
                       ? null
@@ -118,13 +132,41 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('All Topics'),
+                        selected: _selectedCategory == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = null),
+                      ),
+                    ),
+                    ...categories.map(
+                      (category) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(category),
+                          selected: _selectedCategory == category,
+                          onSelected: (_) =>
+                              setState(() => _selectedCategory = category),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 16),
               if (topics.isEmpty)
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Text(
-                      'No grammar topics match "$_query". Try another keyword or clear the level filter.',
+                      'No grammar topics match your current filter. Try clearing the search or category chip.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
