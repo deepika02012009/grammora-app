@@ -1,0 +1,103 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/learning_record.dart';
+
+/// Minimal key-value storage contract for offline persistence and testing.
+abstract class StorageBackend {
+  Future<String?> getString(String key);
+  Future<void> setString(String key, String value);
+  Future<int?> getInt(String key);
+  Future<void> setInt(String key, int value);
+}
+
+/// SharedPreferences-backed storage for Android, iOS, and Web.
+class SharedPrefsStorageBackend implements StorageBackend {
+  SharedPrefsStorageBackend(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  @override
+  Future<String?> getString(String key) async => _prefs.getString(key);
+
+  @override
+  Future<void> setString(String key, String value) async =>
+      _prefs.setString(key, value);
+
+  @override
+  Future<int?> getInt(String key) async => _prefs.getInt(key);
+
+  @override
+  Future<void> setInt(String key, int value) async => _prefs.setInt(key, value);
+}
+
+/// Lightweight in-memory storage backend for deterministic unit and widget tests.
+class InMemoryStorageBackend implements StorageBackend {
+  final Map<String, Object> _store = {};
+
+  @override
+  Future<String?> getString(String key) async => _store[key] as String?;
+
+  @override
+  Future<void> setString(String key, String value) async {
+    _store[key] = value;
+  }
+
+  @override
+  Future<int?> getInt(String key) async => _store[key] as int?;
+
+  @override
+  Future<void> setInt(String key, int value) async {
+    _store[key] = value;
+  }
+}
+
+/// Persists Grammora decisions and user preferences locally on-device.
+class LocalStorageService {
+  LocalStorageService(this._backend);
+
+  static const _decisionsKey = 'grammora_decisions_v1';
+  static const _themeModeKey = 'grammora_theme_mode_v1';
+  static const _dailyGoalKey = 'grammora_daily_goal_v1';
+
+  final StorageBackend _backend;
+
+  static Future<LocalStorageService> create() async {
+    final prefs = await SharedPreferences.getInstance();
+    return LocalStorageService(SharedPrefsStorageBackend(prefs));
+  }
+
+  Future<List<LearningDecision>> loadDecisions() async {
+    final raw = await _backend.getString(_decisionsKey);
+    if (raw == null || raw.isEmpty) return [];
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map((entry) => LearningDecision.fromJson(entry as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> saveDecisions(List<LearningDecision> decisions) async {
+    final payload = jsonEncode(decisions.map((item) => item.toJson()).toList());
+    await _backend.setString(_decisionsKey, payload);
+  }
+
+  Future<AppPreferences> loadPreferences() async {
+    final themeName = await _backend.getString(_themeModeKey);
+    final goal = await _backend.getInt(_dailyGoalKey);
+    final themeMode = ThemeMode.values.firstWhere(
+      (mode) => mode.name == themeName,
+      orElse: () => ThemeMode.light,
+    );
+    return AppPreferences(
+      themeMode: themeMode,
+      dailyGoal: goal ?? 5,
+    );
+  }
+
+  Future<void> savePreferences(AppPreferences preferences) async {
+    await _backend.setString(_themeModeKey, preferences.themeMode.name);
+    await _backend.setInt(_dailyGoalKey, preferences.dailyGoal);
+  }
+}

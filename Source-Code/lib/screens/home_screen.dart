@@ -1,0 +1,646 @@
+import 'package:flutter/material.dart';
+
+import '../models/learning_record.dart';
+import '../state/grammora_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/daily_goal_ring.dart';
+import '../widgets/quick_choice_card.dart';
+import '../widgets/stat_pill.dart';
+
+/// Attractive, user-friendly Home dashboard for Grammora.
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({
+    super.key,
+    required this.controller,
+  });
+
+  final GrammoraController controller;
+
+  String _greetingText() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = theme.extension<GrammoraSemanticColors>()!;
+    final isDark = theme.brightness == Brightness.dark;
+    final recommended = controller.recommendedTopic;
+    final recentDecisions = controller.decisions.take(3).toList();
+    final masteryMap = controller.skillMasteryByCategory;
+
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            children: [
+              _HeaderBar(
+                greeting: _greetingText(),
+                isDark: isDark,
+                onToggleTheme: controller.toggleThemeMode,
+              ),
+              const SizedBox(height: 18),
+              _HeroLearningCard(
+                recommendedTitle: recommended.title,
+                recommendedCategory: recommended.category,
+                estimatedMinutes: recommended.estimatedMinutes,
+                completedToday: controller.decisionsTodayCount,
+                dailyGoal: controller.dailyGoal,
+                dailyProgress: controller.dailyGoalProgress,
+                streakDays: controller.currentStreakDays,
+                accuracyPercent: controller.accuracyPercent,
+                totalDecisions: controller.decisions.length,
+                semantic: semantic,
+                onStartPractice: () => controller.selectTab(1),
+              ),
+              const SizedBox(height: 22),
+              Text(
+                'Choose Your Focus',
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _FocusTrackCard(
+                      icon: Icons.auto_stories_rounded,
+                      title: 'Grammar Mastery',
+                      subtitle:
+                          '${controller.topics.length} core tracks • Rules & traps',
+                      accentColor: scheme.primary,
+                      containerColor: scheme.primaryContainer,
+                      onAccentColor: scheme.onPrimaryContainer,
+                      onTap: () => controller.selectTab(1),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _FocusTrackCard(
+                      icon: Icons.forum_rounded,
+                      title: 'Communication Lab',
+                      subtitle:
+                          '${controller.scenarios.length} scenarios • Tone & clarity',
+                      accentColor: semantic.success,
+                      containerColor: semantic.successContainer,
+                      onAccentColor: semantic.success,
+                      onTap: () => controller.selectTab(2),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              QuickChoiceCard(
+                question: controller.dailyQuickQuestion,
+                selectedOptionIndex: controller.quickSelectedOptionIndex,
+                onSelectOption: controller.answerQuickQuestion,
+                onNextChallenge: controller.nextQuickQuestion,
+              ),
+              const SizedBox(height: 22),
+              _SkillMasterySection(masteryMap: masteryMap),
+              const SizedBox(height: 22),
+              _RecentDecisionsSection(
+                decisions: recentDecisions,
+                onViewAll: () => controller.selectTab(3),
+                onToggleBookmark: controller.toggleBookmark,
+                onStartFirstPractice: () => controller.selectTab(1),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderBar extends StatelessWidget {
+  const _HeaderBar({
+    required this.greeting,
+    required this.isDark,
+    required this.onToggleTheme,
+  });
+
+  final String greeting;
+  final bool isDark;
+  final VoidCallback onToggleTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(
+            Icons.spellcheck_rounded,
+            color: scheme.onPrimaryContainer,
+            size: 24,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Grammora',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                '$greeting — sharpen grammar & clarity',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        IconButton.filledTonal(
+          onPressed: onToggleTheme,
+          tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+          icon: Icon(
+            isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroLearningCard extends StatelessWidget {
+  const _HeroLearningCard({
+    required this.recommendedTitle,
+    required this.recommendedCategory,
+    required this.estimatedMinutes,
+    required this.completedToday,
+    required this.dailyGoal,
+    required this.dailyProgress,
+    required this.streakDays,
+    required this.accuracyPercent,
+    required this.totalDecisions,
+    required this.semantic,
+    required this.onStartPractice,
+  });
+
+  final String recommendedTitle;
+  final String recommendedCategory;
+  final int estimatedMinutes;
+  final int completedToday;
+  final int dailyGoal;
+  final double dailyProgress;
+  final int streakDays;
+  final int accuracyPercent;
+  final int totalDecisions;
+  final GrammoraSemanticColors semantic;
+  final VoidCallback onStartPractice;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [semantic.heroStart, semantic.heroEnd],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: semantic.heroStart.withAlpha(55),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(40),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'UP NEXT • $recommendedCategory',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      recommendedTitle,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '$estimatedMinutes-minute guided rule review & informed choices.',
+                      style: TextStyle(
+                        color: Colors.white.withAlpha(220),
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              DailyGoalRing(
+                completed: completedToday,
+                goal: dailyGoal,
+                progress: dailyProgress,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: StatPill(
+                  icon: Icons.local_fire_department_rounded,
+                  label: 'Streak',
+                  value: '$streakDays ${streakDays == 1 ? 'day' : 'days'}',
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withAlpha(35),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatPill(
+                  icon: Icons.verified_rounded,
+                  label: 'Accuracy',
+                  value: totalDecisions == 0 ? '—' : '$accuracyPercent%',
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withAlpha(35),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatPill(
+                  icon: Icons.history_edu_rounded,
+                  label: 'Logged',
+                  value: '$totalDecisions',
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withAlpha(35),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onStartPractice,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: semantic.heroStart,
+              ),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Continue Practice'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FocusTrackCard extends StatelessWidget {
+  const _FocusTrackCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accentColor,
+    required this.containerColor,
+    required this.onAccentColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accentColor;
+  final Color containerColor;
+  final Color onAccentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: containerColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: onAccentColor, size: 22),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    Icons.arrow_outward_rounded,
+                    size: 18,
+                    color: accentColor,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SkillMasterySection extends StatelessWidget {
+  const _SkillMasterySection({required this.masteryMap});
+
+  final Map<String, double> masteryMap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Skill Progress',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Mastery grows as you make informed selections.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 14),
+            ...masteryMap.entries.map((entry) {
+              final percent = (entry.value * 100).round();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            entry.key,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          percent == 0 ? 'Not started' : '$percent%',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: entry.value,
+                        minHeight: 7,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentDecisionsSection extends StatelessWidget {
+  const _RecentDecisionsSection({
+    required this.decisions,
+    required this.onViewAll,
+    required this.onToggleBookmark,
+    required this.onStartFirstPractice,
+  });
+
+  final List<LearningDecision> decisions;
+  final VoidCallback onViewAll;
+  final ValueChanged<String> onToggleBookmark;
+  final VoidCallback onStartFirstPractice;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = theme.extension<GrammoraSemanticColors>()!;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Recent Learning Decisions',
+                style: theme.textTheme.titleLarge,
+              ),
+            ),
+            TextButton(
+              onPressed: onViewAll,
+              child: const Text('View Journal'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (decisions.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.bookmark_added_outlined,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Your learning log starts here',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Try the Quick Informed Choice above or open a lesson to save your choices and explanations.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: onStartFirstPractice,
+                    child: const Text('Explore'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ...decisions.map(
+            (decision) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        decision.isCorrect
+                            ? Icons.check_circle_rounded
+                            : Icons.info_rounded,
+                        color: decision.isCorrect
+                            ? semantic.success
+                            : semantic.warning,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${decision.topicTitle} • ${decision.itemType.label}',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Selected: "${decision.selectedChoice}"',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              decision.explanation,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => onToggleBookmark(decision.id),
+                        icon: Icon(
+                          decision.bookmarked
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          color: decision.bookmarked
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
