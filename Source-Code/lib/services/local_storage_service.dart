@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/learning_record.dart';
+import '../models/user_account.dart';
 
 /// Minimal key-value storage contract for offline persistence and testing.
 abstract class StorageBackend {
@@ -11,6 +12,7 @@ abstract class StorageBackend {
   Future<void> setString(String key, String value);
   Future<int?> getInt(String key);
   Future<void> setInt(String key, int value);
+  Future<void> remove(String key);
 }
 
 /// SharedPreferences-backed storage for Android, iOS, and Web.
@@ -31,6 +33,9 @@ class SharedPrefsStorageBackend implements StorageBackend {
 
   @override
   Future<void> setInt(String key, int value) async => _prefs.setInt(key, value);
+
+  @override
+  Future<void> remove(String key) async => _prefs.remove(key);
 }
 
 /// Lightweight in-memory storage backend for deterministic unit and widget tests.
@@ -52,15 +57,22 @@ class InMemoryStorageBackend implements StorageBackend {
   Future<void> setInt(String key, int value) async {
     _store[key] = value;
   }
+
+  @override
+  Future<void> remove(String key) async {
+    _store.remove(key);
+  }
 }
 
-/// Persists Grammora decisions and user preferences locally on-device.
+/// Persists Grammora decisions, user accounts, and preferences locally on-device.
 class LocalStorageService {
   LocalStorageService(this._backend);
 
   static const _decisionsKey = 'grammora_decisions_v1';
   static const _themeModeKey = 'grammora_theme_mode_v1';
   static const _dailyGoalKey = 'grammora_daily_goal_v1';
+  static const _accountsKey = 'grammora_accounts_v1';
+  static const _activeEmailKey = 'grammora_active_email_v1';
 
   final StorageBackend _backend;
 
@@ -81,6 +93,31 @@ class LocalStorageService {
   Future<void> saveDecisions(List<LearningDecision> decisions) async {
     final payload = jsonEncode(decisions.map((item) => item.toJson()).toList());
     await _backend.setString(_decisionsKey, payload);
+  }
+
+  Future<List<UserAccount>> loadAccounts() async {
+    final raw = await _backend.getString(_accountsKey);
+    if (raw == null || raw.isEmpty) return [];
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map((entry) => UserAccount.fromJson(entry as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> saveAccounts(List<UserAccount> accounts) async {
+    final payload = jsonEncode(accounts.map((item) => item.toJson()).toList());
+    await _backend.setString(_accountsKey, payload);
+  }
+
+  Future<String?> loadActiveEmail() async =>
+      _backend.getString(_activeEmailKey);
+
+  Future<void> saveActiveEmail(String? email) async {
+    if (email == null || email.isEmpty) {
+      await _backend.remove(_activeEmailKey);
+    } else {
+      await _backend.setString(_activeEmailKey, email);
+    }
   }
 
   Future<AppPreferences> loadPreferences() async {

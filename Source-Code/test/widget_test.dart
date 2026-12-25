@@ -5,19 +5,66 @@ import 'package:grammora/main.dart';
 import 'package:grammora/services/local_storage_service.dart';
 import 'package:grammora/state/grammora_controller.dart';
 
-Future<GrammoraController> _createInitializedController() async {
+Future<GrammoraController> _createInitializedController({
+  bool asGuest = false,
+}) async {
   final storage = LocalStorageService(InMemoryStorageBackend());
   final controller = GrammoraController(
     storage: storage,
     clock: () => DateTime(2026, 12, 25, 21, 30),
   );
   await controller.initialize();
+  if (asGuest) {
+    controller.continueAsGuest();
+  }
   return controller;
 }
 
 void main() {
-  testWidgets('Home screen renders core Grammora sections', (tester) async {
+  testWidgets('Registration validates inputs and creates account',
+      (tester) async {
     final controller = await _createInitializedController();
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create your account'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('reg-submit')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter at least 2 characters for your name.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('reg-name')),
+      'Aarav Sharma',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('reg-email')),
+      'aarav@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('reg-password')),
+      'Grammora99!',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Strong password'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('reg-submit')));
+    await tester.pumpAndSettle();
+
+    expect(controller.isSignedIn, isTrue);
+    expect(controller.currentUser?.name, 'Aarav Sharma');
+    expect(controller.currentUser?.email, 'aarav@example.com');
+    expect(find.text('Continue Practice'), findsOneWidget);
+    expect(find.textContaining('Aarav'), findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('Home screen renders core Grammora sections', (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
 
     await tester.pumpWidget(GrammoraApp(controller: controller));
     await tester.pumpAndSettle();
@@ -34,7 +81,7 @@ void main() {
 
   testWidgets('Answering Quick Informed Choice logs decision and updates UI',
       (tester) async {
-    final controller = await _createInitializedController();
+    final controller = await _createInitializedController(asGuest: true);
 
     await tester.pumpWidget(GrammoraApp(controller: controller));
     await tester.pumpAndSettle();
@@ -51,7 +98,7 @@ void main() {
   });
 
   testWidgets('Theme toggle and bottom navigation tabs work', (tester) async {
-    final controller = await _createInitializedController();
+    final controller = await _createInitializedController(asGuest: true);
 
     await tester.pumpWidget(GrammoraApp(controller: controller));
     await tester.pumpAndSettle();

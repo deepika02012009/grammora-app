@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/app_shell.dart';
+import 'screens/registration_screen.dart';
 import 'services/local_storage_service.dart';
 import 'state/grammora_controller.dart';
 import 'theme/app_theme.dart';
@@ -33,7 +34,9 @@ class GrammoraApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: controller.themeMode,
-          home: AppShell(controller: controller),
+          home: controller.shouldShowAuthGate
+              ? RegistrationScreen(controller: controller)
+              : AppShell(controller: controller),
         );
       },
     );

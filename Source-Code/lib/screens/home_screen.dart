@@ -18,9 +18,78 @@ class HomeScreen extends StatelessWidget {
 
   String _greetingText() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    final prefix = hour < 12
+        ? 'Good morning'
+        : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final user = controller.currentUser;
+    return user == null ? prefix : '$prefix, ${user.firstName}';
+  }
+
+  void _showAccountSheet(BuildContext context) {
+    final user = controller.currentUser;
+    if (user == null) {
+      controller.openRegistrationFromGuest();
+      return;
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final scheme = theme.colorScheme;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: scheme.primaryContainer,
+                    child: Text(
+                      user.initials,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(user.name, style: theme.textTheme.titleMedium),
+                        Text(
+                          user.email,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  controller.signOut();
+                },
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Sign Out'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -42,8 +111,10 @@ class HomeScreen extends StatelessWidget {
             children: [
               _HeaderBar(
                 greeting: _greetingText(),
+                userInitials: controller.currentUser?.initials,
                 isDark: isDark,
                 onToggleTheme: controller.toggleThemeMode,
+                onAccountTap: () => _showAccountSheet(context),
               ),
               const SizedBox(height: 18),
               _HeroLearningCard(
@@ -121,13 +192,17 @@ class HomeScreen extends StatelessWidget {
 class _HeaderBar extends StatelessWidget {
   const _HeaderBar({
     required this.greeting,
+    required this.userInitials,
     required this.isDark,
     required this.onToggleTheme,
+    required this.onAccountTap,
   });
 
   final String greeting;
+  final String? userInitials;
   final bool isDark;
   final VoidCallback onToggleTheme;
+  final VoidCallback onAccountTap;
 
   @override
   Widget build(BuildContext context) {
@@ -174,6 +249,28 @@ class _HeaderBar extends StatelessWidget {
           tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
           icon: Icon(
             isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          ),
+        ),
+        const SizedBox(width: 8),
+        InkWell(
+          onTap: onAccountTap,
+          borderRadius: BorderRadius.circular(20),
+          child: CircleAvatar(
+            radius: 20,
+            backgroundColor: scheme.secondaryContainer,
+            child: userInitials != null
+                ? Text(
+                    userInitials!,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  )
+                : Icon(
+                    Icons.person_add_alt_1_rounded,
+                    size: 20,
+                    color: scheme.onSecondaryContainer,
+                  ),
           ),
         ),
       ],
