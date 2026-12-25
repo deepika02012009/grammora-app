@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:grammora/data/grammar_curriculum.dart';
+import 'package:grammora/data/vocabulary_bank.dart';
 import 'package:grammora/main.dart';
 import 'package:grammora/services/local_storage_service.dart';
 import 'package:grammora/services/password_security.dart';
@@ -374,5 +375,60 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Try a Quick Check'), findsOneWidget);
+  });
+
+  test('VocabularyBank contains words with meanings, examples, and persistence',
+      () async {
+    final words = VocabularyBank.words;
+    expect(words.length, 12);
+    for (final entry in words) {
+      expect(entry.word, isNotEmpty);
+      expect(entry.meaning, isNotEmpty);
+      expect(entry.examples.length, greaterThanOrEqualTo(2));
+      expect(entry.synonyms, isNotEmpty);
+      expect(entry.usageTip, isNotEmpty);
+    }
+
+    final storage = LocalStorageService(InMemoryStorageBackend());
+    final controller = await _createInitializedController(
+      asGuest: true,
+      storage: storage,
+    );
+    await controller.toggleSavedVocabulary('vocab-concise');
+    expect(controller.isWordSaved('vocab-concise'), isTrue);
+
+    final reloaded = GrammoraController(storage: storage);
+    await reloaded.initialize();
+    expect(reloaded.isWordSaved('vocab-concise'), isTrue);
+  });
+
+  testWidgets('Vocabulary Builder opens from Home, searches, and saves words',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('home-vocabulary-card')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vocabulary Builder'), findsOneWidget);
+    expect(find.text('Examples'), findsAtLeastNWidgets(1));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('vocab-search-field')),
+      'Concise',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Concise'), findsOneWidget);
+    expect(
+      find.text('Giving clear information using few, well-chosen words.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Bookmark word').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved (1)'), findsOneWidget);
   });
 }

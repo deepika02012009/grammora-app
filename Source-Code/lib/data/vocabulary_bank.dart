@@ -1,0 +1,178 @@
+import '../models/grammar_models.dart';
+import '../models/vocabulary_models.dart';
+
+/// Offline vocabulary library with plain-English meanings and everyday examples.
+class VocabularyBank {
+  VocabularyBank._();
+
+  static const List<VocabularyWord> words = [
+    VocabularyWord(
+      id: 'vocab-clarify',
+      word: 'Clarify',
+      pronunciation: '/ˈklær.ɪ.faɪ/',
+      partOfSpeech: 'Verb',
+      level: GrammarLevel.beginner,
+      meaning: 'To make a statement or idea clearer and easier to understand.',
+      examples: [
+        'Could you clarify what time the workshop begins?',
+        'She added a short example to clarify her main point.',
+      ],
+      synonyms: ['explain', 'simplify', 'clear up'],
+      usageTip: 'Great for polite questions: "Just to clarify..."',
+    ),
+    VocabularyWord(
+      id: 'vocab-relevant',
+      word: 'Relevant',
+      pronunciation: '/ˈrel.ə.vənt/',
+      partOfSpeech: 'Adjective',
+      level: GrammarLevel.beginner,
+      meaning: 'Closely connected to the subject or problem being discussed.',
+      examples: [
+        'Please include only relevant details in your resume.',
+        'That grammar tip is very relevant to today\'s lesson.',
+      ],
+      synonyms: ['related', 'applicable', 'connected'],
+      usageTip: 'Often paired with "to": "relevant to the topic".',
+    ),
+    VocabularyWord(
+      id: 'vocab-collaborate',
+      word: 'Collaborate',
+      pronunciation: '/kəˈlæb.ə.reɪt/',
+      partOfSpeech: 'Verb',
+      level: GrammarLevel.beginner,
+      meaning: 'To work together with others to achieve a shared goal.',
+      examples: [
+        'Two teams will collaborate on the new customer guide.',
+        'I enjoy collaborating with colleagues who share open feedback.',
+      ],
+      synonyms: ['team up', 'cooperate', 'partner'],
+      usageTip: 'Use "collaborate with" (a person) and "collaborate on" (a project).',
+    ),
+    VocabularyWord(
+      id: 'vocab-confirm',
+      word: 'Confirm',
+      pronunciation: '/kənˈfɜːm/',
+      partOfSpeech: 'Verb',
+      level: GrammarLevel.beginner,
+      meaning: 'To check or state clearly that something is true or definite.',
+      examples: [
+        'I am writing to confirm our call for 11 AM tomorrow.',
+        'Please confirm that you received the updated schedule.',
+      ],
+      synonyms: ['verify', 'double-check', 'affirm'],
+      usageTip: 'Ideal in short follow-up emails to avoid misunderstandings.',
+    ),
+    VocabularyWord(
+      id: 'vocab-summary',
+      word: 'Summary',
+      pronunciation: '/ˈsʌm.ər.i/',
+      partOfSpeech: 'Noun',
+      level: GrammarLevel.beginner,
+      meaning: 'A brief statement that gives only the main points of something.',
+      examples: [
+        'She shared a three-line summary at the end of the meeting.',
+        'Read the lesson summary before starting the quiz.',
+      ],
+      synonyms: ['overview', 'recap', 'digest'],
+      usageTip: 'Plural form is "summaries" (change -y to -ies).',
+    ),
+    VocabularyWord(
+      id: 'vocab-concise',
+      word: 'Concise',
+      pronunciation: '/kənˈsaɪs/',
+      partOfSpeech: 'Adjective',
+      level: GrammarLevel.intermediate,
+      meaning: 'Giving clear information using few, well-chosen words.',
+      examples: [
+        'Keep your status update concise so everyone can read it quickly.',
+        'A concise answer is often stronger than a long explanation.',
+      ],
+      synonyms: ['brief', 'succinct', 'compact'],
+      usageTip: 'Use it as a compliment for clear writing or speaking.',
+    ),
+    VocabularyWord(
+      id: 'vocab-acknowledge',
+      word: 'Acknowledge',
+      pronunciation: '/əkˈnɒl.ɪdʒ/',
+      partOfSpeech: 'Verb',
+      level: GrammarLevel.intermediate,
+      meaning: 'To show that you have noticed, heard, or received something.',
+      examples: [
+        'He smiled to acknowledge my question during the talk.',
+        'Always acknowledge an email even if you need time to reply fully.',
+      ],
+      synonyms: ['recognize', 'note', 'accept'],
+      usageTip: 'Strong workplace verb that shows respect and attentiveness.',
+    ),
+    VocabularyWord(
+      id: 'vocab-constructive',
+      word: 'Constructive',
+      pronunciation: '/kənˈstrʌk.tɪv/',
+      partOfSpeech: 'Adjective',
+      level: GrammarLevel.intermediate,
+      meaning: 'Helpful and intended to improve something rather than criticize harshly.',
+      examples: [
+        'Her constructive feedback helped me polish the opening paragraph.',
+        'We had a constructive discussion about next month\'s goals.',
+      ],
+      synonyms: ['helpful', 'productive', 'supportive'],
+      usageTip: 'Commonly paired with "feedback", "criticism", or "dialogue".',
+    ),
+    VocabularyWord(
+      id: 'vocab-empathy',
+      word: 'Empathy',
+      pronunciation: '/ˈem.pə.θi/',
+      partOfSpeech: 'Noun',
+      level: GrammarLevel.intermediate,
+      meaning: 'The ability to understand and share how someone else feels.',
+      examples: [
+        'Good customer support starts with listening and empathy.',
+        'Showing empathy makes difficult conversations calmer and kinder.',
+      ],
+      synonyms: ['understanding', 'compassion', 'sensitivity'],
+      usageTip: 'Uncountable noun—never say "empathies".',
+    ),
+    VocabularyWord(
+      id: 'vocab-proactive',
+      word: 'Proactive',
+      pronunciation: '/ˌprəʊˈæk.tɪv/',
+      partOfSpeech: 'Adjective',
+      level: GrammarLevel.intermediate,
+      meaning: 'Taking action early to solve or prevent a problem before it grows.',
+      examples: [
+        'She was proactive and let the client know about the delay early.',
+        'Daily vocabulary practice is a proactive way to build fluency.',
+      ],
+      synonyms: ['forward-looking', 'prepared', 'initiative-taking'],
+      usageTip: 'Opposite of "reactive" (waiting until something happens).',
+    ),
+    VocabularyWord(
+      id: 'vocab-articulate',
+      word: 'Articulate',
+      pronunciation: '/ɑːˈtɪk.jə.lət/',
+      partOfSpeech: 'Adjective',
+      level: GrammarLevel.advanced,
+      meaning: 'Able to express thoughts and ideas clearly and fluently.',
+      examples: [
+        'He gave an articulate answer to a tough interview question.',
+        'Reading aloud helps you become a more articulate speaker.',
+      ],
+      synonyms: ['fluent', 'eloquent', 'expressive'],
+      usageTip: 'Also works as a verb ("to articulate an idea clearly").',
+    ),
+    VocabularyWord(
+      id: 'vocab-nuance',
+      word: 'Nuance',
+      pronunciation: '/ˈnjuː.ɑːns/',
+      partOfSpeech: 'Noun',
+      level: GrammarLevel.advanced,
+      meaning: 'A small, subtle difference in meaning, tone, or expression.',
+      examples: [
+        'Learning word nuances helps you choose the right tone for an email.',
+        'There is an important nuance between "may" and "might".',
+      ],
+      synonyms: ['subtlety', 'shade of meaning', 'detail'],
+      usageTip: 'Useful when comparing polite vs. direct phrasing.',
+    ),
+  ];
+}

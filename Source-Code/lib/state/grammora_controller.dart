@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../data/communication_scenarios.dart';
 import '../data/grammar_curriculum.dart';
+import '../data/vocabulary_bank.dart';
 import '../models/communication_models.dart';
 import '../models/grammar_models.dart';
 import '../models/learning_record.dart';
 import '../models/user_account.dart';
+import '../models/vocabulary_models.dart';
 import '../services/local_storage_service.dart';
 import '../services/password_security.dart';
 
@@ -95,6 +97,7 @@ class GrammoraController extends ChangeNotifier {
   AppPreferences _preferences = const AppPreferences();
   List<LearningDecision> _decisions = [];
   List<UserAccount> _accounts = [];
+  Set<String> _savedVocabularyIds = {};
   UserAccount? _currentUser;
   AuthSession? _activeSession;
 
@@ -115,7 +118,16 @@ class GrammoraController extends ChangeNotifier {
   List<GrammarTopic> get topics => GrammarCurriculum.topics;
   List<GrammarQuestion> get questions => GrammarCurriculum.questions;
   List<CommunicationScenario> get scenarios => CommunicationScenarios.scenarios;
+  List<VocabularyWord> get vocabularyWords => VocabularyBank.words;
+  Set<String> get savedVocabularyIds => Set.unmodifiable(_savedVocabularyIds);
   List<LearningDecision> get decisions => List.unmodifiable(_decisions);
+
+  VocabularyWord get featuredVocabularyWord {
+    final dayIndex = _clock().day % vocabularyWords.length;
+    return vocabularyWords[dayIndex];
+  }
+
+  bool isWordSaved(String wordId) => _savedVocabularyIds.contains(wordId);
 
   GrammarQuestion get dailyQuickQuestion =>
       questions[_quickQuestionIndex % questions.length];
@@ -302,6 +314,7 @@ class GrammoraController extends ChangeNotifier {
     _preferences = await _storage.loadPreferences();
     _decisions = await _storage.loadDecisions();
     _accounts = await _storage.loadAccounts();
+    _savedVocabularyIds = await _storage.loadSavedVocabularyIds();
 
     final session = await _storage.loadSession();
     final now = _clock();
@@ -616,5 +629,15 @@ class GrammoraController extends ChangeNotifier {
     }).toList();
     notifyListeners();
     await _storage.saveDecisions(_decisions);
+  }
+
+  Future<void> toggleSavedVocabulary(String wordId) async {
+    final updated = Set<String>.from(_savedVocabularyIds);
+    if (!updated.add(wordId)) {
+      updated.remove(wordId);
+    }
+    _savedVocabularyIds = updated;
+    notifyListeners();
+    await _storage.saveSavedVocabularyIds(_savedVocabularyIds);
   }
 }

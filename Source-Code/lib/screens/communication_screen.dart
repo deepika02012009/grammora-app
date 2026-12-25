@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/communication_models.dart';
 import '../state/grammora_controller.dart';
 import '../theme/app_theme.dart';
+import 'vocabulary_screen.dart';
 
 /// Directory of practical English communication & register scenarios.
 class CommunicationScreen extends StatelessWidget {
@@ -31,6 +32,21 @@ class CommunicationScreen extends StatelessWidget {
                 'Practice tone, clarity, and polite phrasing across real conversations.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => VocabularyScreen(controller: controller),
+                    ),
+                  ),
+                  icon: const Icon(Icons.translate_rounded, size: 18),
+                  label: Text(
+                    'Open Vocabulary (${controller.vocabularyWords.length} words)',
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
