@@ -60,6 +60,43 @@ class TopicActivitySummary {
       attempts == 0 ? 0 : ((correctCount / attempts) * 100).round();
 }
 
+/// Individual learner progress snapshot across Grammar, Speaking, Vocab, Writing, and Quizzes.
+class UserProgressSnapshot {
+  const UserProgressSnapshot({
+    required this.learnerName,
+    required this.isSignedIn,
+    required this.masteryTier,
+    required this.overallPercent,
+    required this.grammarTopicsCompleted,
+    required this.grammarTopicsTotal,
+    required this.communicationCompleted,
+    required this.communicationTotal,
+    required this.vocabularySaved,
+    required this.vocabularyTotal,
+    required this.writingCompleted,
+    required this.writingTotal,
+    required this.quizzesCompleted,
+    required this.bestQuizPercent,
+    required this.streakDays,
+  });
+
+  final String learnerName;
+  final bool isSignedIn;
+  final String masteryTier;
+  final int overallPercent;
+  final int grammarTopicsCompleted;
+  final int grammarTopicsTotal;
+  final int communicationCompleted;
+  final int communicationTotal;
+  final int vocabularySaved;
+  final int vocabularyTotal;
+  final int writingCompleted;
+  final int writingTotal;
+  final int quizzesCompleted;
+  final int bestQuizPercent;
+  final int streakDays;
+}
+
 /// Result returned by offline registration or login actions.
 class AuthActionResult {
   const AuthActionResult({
@@ -113,6 +150,7 @@ class GrammoraController extends ChangeNotifier {
 
   UserAccount? get currentUser => _currentUser;
   AuthSession? get activeSession => _activeSession;
+  String get activeStorageUserId => _currentUser?.id ?? 'guest';
   bool get isSignedIn => _currentUser != null && _activeSession != null;
   bool get isGuestMode => _guestModeActive && !isSignedIn;
   bool get shouldShowAuthGate => !_guestModeActive && !isSignedIn;
@@ -159,6 +197,78 @@ class GrammoraController extends ChangeNotifier {
   }
 
   bool isWordSaved(String wordId) => _savedVocabularyIds.contains(wordId);
+
+  /// Computes an individual learner progress snapshot across all learning modules.
+  UserProgressSnapshot get userProgressSnapshot {
+    final grammarTitles = topics.map((t) => t.title).toSet();
+    final practicedGrammarTitles = _decisions
+        .where(
+          (d) =>
+              d.itemType == DecisionItemType.grammar &&
+              grammarTitles.contains(d.topicTitle),
+        )
+        .map((d) => d.topicTitle)
+        .toSet();
+
+    final commTitles = scenarios.map((s) => s.title).toSet();
+    final practicedCommTitles = _decisions
+        .where(
+          (d) =>
+              d.itemType == DecisionItemType.communication &&
+              commTitles.contains(d.topicTitle),
+        )
+        .map((d) => d.topicTitle)
+        .toSet();
+
+    final writingPromptIds = _writingEntries.map((e) => e.promptId).toSet();
+
+    final grammarRatio = topics.isEmpty
+        ? 0.0
+        : practicedGrammarTitles.length / topics.length;
+    final commRatio = scenarios.isEmpty
+        ? 0.0
+        : practicedCommTitles.length / scenarios.length;
+    final vocabRatio = vocabularyWords.isEmpty
+        ? 0.0
+        : _savedVocabularyIds.length / vocabularyWords.length;
+    final writingRatio = writingPrompts.isEmpty
+        ? 0.0
+        : writingPromptIds.length / writingPrompts.length;
+
+    final overallPercent =
+        (((grammarRatio + commRatio + vocabRatio + writingRatio) / 4) * 100)
+            .round()
+            .clamp(0, 100);
+
+    final String tier;
+    if (overallPercent >= 75) {
+      tier = 'Grammar Pro';
+    } else if (overallPercent >= 45) {
+      tier = 'Confident Communicator';
+    } else if (overallPercent >= 15) {
+      tier = 'Steady Builder';
+    } else {
+      tier = 'Explorer';
+    }
+
+    return UserProgressSnapshot(
+      learnerName: _currentUser?.name ?? 'Guest Learner',
+      isSignedIn: isSignedIn,
+      masteryTier: tier,
+      overallPercent: overallPercent,
+      grammarTopicsCompleted: practicedGrammarTitles.length,
+      grammarTopicsTotal: topics.length,
+      communicationCompleted: practicedCommTitles.length,
+      communicationTotal: scenarios.length,
+      vocabularySaved: _savedVocabularyIds.length,
+      vocabularyTotal: vocabularyWords.length,
+      writingCompleted: writingPromptIds.length,
+      writingTotal: writingPrompts.length,
+      quizzesCompleted: _quizResults.length,
+      bestQuizPercent: bestOverallQuizScore,
+      streakDays: currentStreakDays,
+    );
+  }
 
   static const int dailyChallengeQuestionCount = 5;
 
@@ -412,14 +522,30 @@ class GrammoraController extends ChangeNotifier {
     return summaries;
   }
 
+  Future<void> _loadProgressForUser(String userId) async {
+    _preferences = await _storage.loadPreferences(userId: userId);
+    _decisions = await _storage.loadDecisions(userId: userId);
+    _quizResults = await _storage.loadQuizResults(userId: userId);
+    _writingEntries = await _storage.loadWritingEntries(userId: userId);
+    _savedVocabularyIds = await _storage.loadSavedVocabularyIds(userId: userId);
+    _dailyChallengeProgress =
+        await _storage.loadDailyChallengeProgress(userId: userId);
+    _quickSelectedOptionIndex = null;
+    _quickChallengeSaved = false;
+  }
+
+  void _resetInMemoryProgress() {
+    _decisions = [];
+    _quizResults = [];
+    _writingEntries = [];
+    _savedVocabularyIds = {};
+    _dailyChallengeProgress = null;
+    _quickSelectedOptionIndex = null;
+    _quickChallengeSaved = false;
+  }
+
   Future<void> initialize() async {
-    _preferences = await _storage.loadPreferences();
-    _decisions = await _storage.loadDecisions();
-    _quizResults = await _storage.loadQuizResults();
-    _writingEntries = await _storage.loadWritingEntries();
     _accounts = await _storage.loadAccounts();
-    _savedVocabularyIds = await _storage.loadSavedVocabularyIds();
-    _dailyChallengeProgress = await _storage.loadDailyChallengeProgress();
 
     final session = await _storage.loadSession();
     final now = _clock();
@@ -438,6 +564,7 @@ class GrammoraController extends ChangeNotifier {
       _authStatusMessage = 'Your previous session expired. Please sign in again.';
     }
 
+    await _loadProgressForUser(activeStorageUserId);
     _initialized = true;
     notifyListeners();
   }
@@ -503,6 +630,7 @@ class GrammoraController extends ChangeNotifier {
     _activeSession = session;
     _guestModeActive = false;
     _authStatusMessage = null;
+    await _loadProgressForUser(account.id);
     notifyListeners();
 
     await _storage.saveAccounts(_accounts);
@@ -589,6 +717,7 @@ class GrammoraController extends ChangeNotifier {
     _activeSession = session;
     _guestModeActive = false;
     _authStatusMessage = null;
+    await _loadProgressForUser(account.id);
     notifyListeners();
 
     await _storage.saveAccounts(_accounts);
@@ -610,6 +739,7 @@ class GrammoraController extends ChangeNotifier {
     _guestModeActive = true;
     _authStatusMessage = null;
     notifyListeners();
+    _loadProgressForUser('guest').then((_) => notifyListeners());
   }
 
   void openRegistrationFromGuest() {
@@ -631,6 +761,7 @@ class GrammoraController extends ChangeNotifier {
     _guestModeActive = false;
     _selectedTabIndex = 0;
     _authStatusMessage = 'You have been logged out securely.';
+    _resetInMemoryProgress();
     notifyListeners();
     await _storage.saveSession(null);
   }
@@ -652,7 +783,7 @@ class GrammoraController extends ChangeNotifier {
         : ThemeMode.dark;
     _preferences = _preferences.copyWith(themeMode: nextMode);
     notifyListeners();
-    await _storage.savePreferences(_preferences);
+    await _storage.savePreferences(_preferences, userId: activeStorageUserId);
   }
 
   /// Updates and persists the user's daily learning target (e.g., 3, 5, or 10).
@@ -660,7 +791,7 @@ class GrammoraController extends ChangeNotifier {
     if (goal <= 0 || goal == _preferences.dailyGoal) return;
     _preferences = _preferences.copyWith(dailyGoal: goal);
     notifyListeners();
-    await _storage.savePreferences(_preferences);
+    await _storage.savePreferences(_preferences, userId: activeStorageUserId);
   }
 
   Future<void> answerQuickQuestion(int optionIndex) async {
@@ -705,7 +836,7 @@ class GrammoraController extends ChangeNotifier {
     );
     _decisions = [decision, ..._decisions];
     notifyListeners();
-    await _storage.saveDecisions(_decisions);
+    await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
     return decision;
   }
 
@@ -731,7 +862,7 @@ class GrammoraController extends ChangeNotifier {
     );
     _decisions = [decision, ..._decisions];
     notifyListeners();
-    await _storage.saveDecisions(_decisions);
+    await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
     return decision;
   }
 
@@ -757,7 +888,7 @@ class GrammoraController extends ChangeNotifier {
     );
     _decisions = [decision, ..._decisions];
     notifyListeners();
-    await _storage.saveDecisions(_decisions);
+    await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
     return decision;
   }
 
@@ -767,7 +898,7 @@ class GrammoraController extends ChangeNotifier {
       return item.copyWith(bookmarked: !item.bookmarked);
     }).toList();
     notifyListeners();
-    await _storage.saveDecisions(_decisions);
+    await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
   }
 
   Future<void> toggleSavedVocabulary(String wordId) async {
@@ -777,7 +908,10 @@ class GrammoraController extends ChangeNotifier {
     }
     _savedVocabularyIds = updated;
     notifyListeners();
-    await _storage.saveSavedVocabularyIds(_savedVocabularyIds);
+    await _storage.saveSavedVocabularyIds(
+      _savedVocabularyIds,
+      userId: activeStorageUserId,
+    );
   }
 
   Future<QuizResult> recordQuizResult({
@@ -799,7 +933,7 @@ class GrammoraController extends ChangeNotifier {
     );
     _quizResults = [result, ..._quizResults];
     notifyListeners();
-    await _storage.saveQuizResults(_quizResults);
+    await _storage.saveQuizResults(_quizResults, userId: activeStorageUserId);
     return result;
   }
 
@@ -824,7 +958,7 @@ class GrammoraController extends ChangeNotifier {
     );
     _decisions = [decision, ..._decisions];
     notifyListeners();
-    await _storage.saveDecisions(_decisions);
+    await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
     return decision;
   }
 
@@ -862,8 +996,11 @@ class GrammoraController extends ChangeNotifier {
     _writingEntries = [entry, ..._writingEntries];
     _decisions = [decision, ..._decisions];
     notifyListeners();
-    await _storage.saveWritingEntries(_writingEntries);
-    await _storage.saveDecisions(_decisions);
+    await _storage.saveWritingEntries(
+      _writingEntries,
+      userId: activeStorageUserId,
+    );
+    await _storage.saveDecisions(_decisions, userId: activeStorageUserId);
     return entry;
   }
 
@@ -889,7 +1026,10 @@ class GrammoraController extends ChangeNotifier {
         correctCount: updatedCorrect,
       );
       notifyListeners();
-      await _storage.saveDailyChallengeProgress(_dailyChallengeProgress!);
+      await _storage.saveDailyChallengeProgress(
+        _dailyChallengeProgress!,
+        userId: activeStorageUserId,
+      );
     }
 
     return decision;

@@ -46,6 +46,7 @@ class HomeScreen extends StatelessWidget {
         final theme = Theme.of(sheetContext);
         final scheme = theme.colorScheme;
         final semantic = theme.extension<GrammoraSemanticColors>()!;
+        final snapshot = controller.userProgressSnapshot;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           child: Column(
@@ -83,6 +84,33 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${snapshot.masteryTier} • ${snapshot.overallPercent}% Overall Progress',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Grammar ${snapshot.grammarTopicsCompleted}/${snapshot.grammarTopicsTotal} • Speak ${snapshot.communicationCompleted}/${snapshot.communicationTotal} • Vocab ${snapshot.vocabularySaved}/${snapshot.vocabularyTotal} • Writing ${snapshot.writingCompleted}/${snapshot.writingTotal}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(

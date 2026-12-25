@@ -65,7 +65,7 @@ class InMemoryStorageBackend implements StorageBackend {
   }
 }
 
-/// Persists Grammora decisions, user accounts, sessions, and preferences offline.
+/// Persists Grammora accounts, sessions, and per-user learning progress offline.
 class LocalStorageService {
   LocalStorageService(this._backend);
 
@@ -86,8 +86,12 @@ class LocalStorageService {
     return LocalStorageService(SharedPrefsStorageBackend(prefs));
   }
 
-  Future<List<LearningDecision>> loadDecisions() async {
-    final raw = await _backend.getString(_decisionsKey);
+  String _scoped(String baseKey, String userId) => '${baseKey}_$userId';
+
+  Future<List<LearningDecision>> loadDecisions({
+    String userId = 'guest',
+  }) async {
+    final raw = await _backend.getString(_scoped(_decisionsKey, userId));
     if (raw == null || raw.isEmpty) return [];
     final decoded = jsonDecode(raw) as List<dynamic>;
     return decoded
@@ -95,9 +99,12 @@ class LocalStorageService {
         .toList();
   }
 
-  Future<void> saveDecisions(List<LearningDecision> decisions) async {
+  Future<void> saveDecisions(
+    List<LearningDecision> decisions, {
+    String userId = 'guest',
+  }) async {
     final payload = jsonEncode(decisions.map((item) => item.toJson()).toList());
-    await _backend.setString(_decisionsKey, payload);
+    await _backend.setString(_scoped(_decisionsKey, userId), payload);
   }
 
   Future<List<UserAccount>> loadAccounts() async {
@@ -129,19 +136,29 @@ class LocalStorageService {
     }
   }
 
-  Future<Set<String>> loadSavedVocabularyIds() async {
-    final raw = await _backend.getString(_savedVocabKey);
+  Future<Set<String>> loadSavedVocabularyIds({
+    String userId = 'guest',
+  }) async {
+    final raw = await _backend.getString(_scoped(_savedVocabKey, userId));
     if (raw == null || raw.isEmpty) return {};
     final decoded = jsonDecode(raw) as List<dynamic>;
     return decoded.map((entry) => entry.toString()).toSet();
   }
 
-  Future<void> saveSavedVocabularyIds(Set<String> ids) async {
-    await _backend.setString(_savedVocabKey, jsonEncode(ids.toList()));
+  Future<void> saveSavedVocabularyIds(
+    Set<String> ids, {
+    String userId = 'guest',
+  }) async {
+    await _backend.setString(
+      _scoped(_savedVocabKey, userId),
+      jsonEncode(ids.toList()),
+    );
   }
 
-  Future<List<QuizResult>> loadQuizResults() async {
-    final raw = await _backend.getString(_quizResultsKey);
+  Future<List<QuizResult>> loadQuizResults({
+    String userId = 'guest',
+  }) async {
+    final raw = await _backend.getString(_scoped(_quizResultsKey, userId));
     if (raw == null || raw.isEmpty) return [];
     final decoded = jsonDecode(raw) as List<dynamic>;
     return decoded
@@ -149,13 +166,18 @@ class LocalStorageService {
         .toList();
   }
 
-  Future<void> saveQuizResults(List<QuizResult> results) async {
+  Future<void> saveQuizResults(
+    List<QuizResult> results, {
+    String userId = 'guest',
+  }) async {
     final payload = jsonEncode(results.map((item) => item.toJson()).toList());
-    await _backend.setString(_quizResultsKey, payload);
+    await _backend.setString(_scoped(_quizResultsKey, userId), payload);
   }
 
-  Future<List<WritingEntry>> loadWritingEntries() async {
-    final raw = await _backend.getString(_writingEntriesKey);
+  Future<List<WritingEntry>> loadWritingEntries({
+    String userId = 'guest',
+  }) async {
+    final raw = await _backend.getString(_scoped(_writingEntriesKey, userId));
     if (raw == null || raw.isEmpty) return [];
     final decoded = jsonDecode(raw) as List<dynamic>;
     return decoded
@@ -163,30 +185,38 @@ class LocalStorageService {
         .toList();
   }
 
-  Future<void> saveWritingEntries(List<WritingEntry> entries) async {
+  Future<void> saveWritingEntries(
+    List<WritingEntry> entries, {
+    String userId = 'guest',
+  }) async {
     final payload = jsonEncode(entries.map((item) => item.toJson()).toList());
-    await _backend.setString(_writingEntriesKey, payload);
+    await _backend.setString(_scoped(_writingEntriesKey, userId), payload);
   }
 
-  Future<DailyChallengeProgress?> loadDailyChallengeProgress() async {
-    final raw = await _backend.getString(_dailyChallengeKey);
+  Future<DailyChallengeProgress?> loadDailyChallengeProgress({
+    String userId = 'guest',
+  }) async {
+    final raw = await _backend.getString(_scoped(_dailyChallengeKey, userId));
     if (raw == null || raw.isEmpty) return null;
     final decoded = jsonDecode(raw) as Map<String, dynamic>;
     return DailyChallengeProgress.fromJson(decoded);
   }
 
   Future<void> saveDailyChallengeProgress(
-    DailyChallengeProgress progress,
-  ) async {
+    DailyChallengeProgress progress, {
+    String userId = 'guest',
+  }) async {
     await _backend.setString(
-      _dailyChallengeKey,
+      _scoped(_dailyChallengeKey, userId),
       jsonEncode(progress.toJson()),
     );
   }
 
-  Future<AppPreferences> loadPreferences() async {
+  Future<AppPreferences> loadPreferences({
+    String userId = 'guest',
+  }) async {
     final themeName = await _backend.getString(_themeModeKey);
-    final goal = await _backend.getInt(_dailyGoalKey);
+    final goal = await _backend.getInt(_scoped(_dailyGoalKey, userId));
     final themeMode = ThemeMode.values.firstWhere(
       (mode) => mode.name == themeName,
       orElse: () => ThemeMode.light,
@@ -197,8 +227,11 @@ class LocalStorageService {
     );
   }
 
-  Future<void> savePreferences(AppPreferences preferences) async {
+  Future<void> savePreferences(
+    AppPreferences preferences, {
+    String userId = 'guest',
+  }) async {
     await _backend.setString(_themeModeKey, preferences.themeMode.name);
-    await _backend.setInt(_dailyGoalKey, preferences.dailyGoal);
+    await _backend.setInt(_scoped(_dailyGoalKey, userId), preferences.dailyGoal);
   }
 }

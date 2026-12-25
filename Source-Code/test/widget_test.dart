@@ -859,4 +859,112 @@ void main() {
     expect(controller.isDailyChallengeComplete, isTrue);
     expect(controller.dailyChallengeCorrectCount, 5);
   });
+
+  test('Individual user progress is isolated per account and computes snapshot',
+      () async {
+    var now = DateTime(2026, 12, 25, 23, 25);
+    final storage = LocalStorageService(InMemoryStorageBackend());
+    final controller = await _createInitializedController(
+      storage: storage,
+      clock: () => now,
+    );
+
+    // User A registers and completes grammar, vocab, writing, and quiz items.
+    await controller.registerUser(
+      name: 'Aarav Sharma',
+      email: 'aarav@example.com',
+      password: 'PasswordA1!',
+    );
+    await controller.recordGrammarDecision(
+      question: controller.questions.first,
+      selectedOptionIndex: controller.questions.first.correctIndex,
+    );
+    await controller.toggleSavedVocabulary('vocab-clarify');
+    await controller.saveWritingSubmission(
+      prompt: controller.writingPrompts.first,
+      responseText: 'Hi Priya, could you share the slides today?',
+    );
+    await controller.recordQuizResult(
+      quizTitle: 'Quick 5-Question Quiz',
+      correctCount: 5,
+      totalCount: 5,
+      durationSeconds: 20,
+    );
+
+    final aaravSnapshot = controller.userProgressSnapshot;
+    expect(aaravSnapshot.learnerName, 'Aarav Sharma');
+    expect(aaravSnapshot.grammarTopicsCompleted, 1);
+    expect(aaravSnapshot.vocabularySaved, 1);
+    expect(aaravSnapshot.writingCompleted, 1);
+    expect(aaravSnapshot.quizzesCompleted, 1);
+    expect(aaravSnapshot.overallPercent, greaterThan(0));
+
+    // User A logs out, User B registers -> User B starts with clean 0 progress.
+    await controller.signOut();
+    expect(controller.decisions, isEmpty);
+
+    now = now.add(const Duration(seconds: 5));
+    await controller.registerUser(
+      name: 'Priya Nair',
+      email: 'priya@example.com',
+      password: 'PasswordB1!',
+    );
+    final priyaSnapshot = controller.userProgressSnapshot;
+    expect(priyaSnapshot.learnerName, 'Priya Nair');
+    expect(priyaSnapshot.grammarTopicsCompleted, 0);
+    expect(priyaSnapshot.vocabularySaved, 0);
+    expect(priyaSnapshot.writingCompleted, 0);
+    expect(priyaSnapshot.quizzesCompleted, 0);
+    expect(priyaSnapshot.overallPercent, 0);
+
+    // User B saves a communication decision; User A signs back in and sees only A's data.
+    await controller.recordCommunicationDecision(
+      scenario: controller.scenarios.first,
+      selectedChoiceIndex: controller.scenarios.first.bestChoiceIndex,
+    );
+    expect(controller.userProgressSnapshot.communicationCompleted, 1);
+
+    await controller.signOut();
+    await controller.signIn(
+      email: 'aarav@example.com',
+      password: 'PasswordA1!',
+    );
+    final restoredAarav = controller.userProgressSnapshot;
+    expect(restoredAarav.grammarTopicsCompleted, 1);
+    expect(restoredAarav.communicationCompleted, 0);
+    expect(restoredAarav.vocabularySaved, 1);
+    expect(restoredAarav.writingCompleted, 1);
+    expect(restoredAarav.quizzesCompleted, 1);
+  });
+
+  testWidgets('Activity screen shows signed-in user individual progress card',
+      (tester) async {
+    final controller = await _createInitializedController();
+    await controller.registerUser(
+      name: 'Aarav Sharma',
+      email: 'aarav@example.com',
+      password: 'PasswordA1!',
+    );
+    await controller.recordGrammarDecision(
+      question: controller.questions.first,
+      selectedOptionIndex: controller.questions.first.correctIndex,
+    );
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Activity'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aarav Sharma\'s Progress'), findsOneWidget);
+    expect(find.text('Grammar Lessons'), findsOneWidget);
+    expect(find.text('Communication Scenarios'), findsOneWidget);
+    expect(find.text('Vocabulary Saved'), findsOneWidget);
+    expect(find.text('Writing Prompts'), findsOneWidget);
+  });
 }

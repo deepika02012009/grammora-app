@@ -50,6 +50,7 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen> {
         .toList();
     final topicSummaries = controller.topicSummaries(filtered);
     final buckets = controller.lastSevenDaysActivity();
+    final snapshot = controller.userProgressSnapshot;
 
     return SafeArea(
       child: Center(
@@ -65,13 +66,18 @@ class _ActivityDashboardScreenState extends State<ActivityDashboardScreen> {
               const SizedBox(height: 4),
               Text(
                 controller.currentUser != null
-                    ? 'Activity overview for ${controller.currentUser!.name}'
+                    ? 'Individual progress for ${controller.currentUser!.name}'
                     : 'Track your grammar accuracy, speaking habits, and study streak.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 14),
+              _IndividualProgressCard(
+                snapshot: snapshot,
+                semantic: semantic,
+              ),
+              const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
                 children: ActivityPeriod.values
@@ -478,6 +484,159 @@ class _TopicPerformanceCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _IndividualProgressCard extends StatelessWidget {
+  const _IndividualProgressCard({
+    required this.snapshot,
+    required this.semantic,
+  });
+
+  final UserProgressSnapshot snapshot;
+  final GrammoraSemanticColors semantic;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${snapshot.learnerName}\'s Progress',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${snapshot.masteryTier} • ${snapshot.quizzesCompleted} quizzes • Best ${snapshot.bestQuizPercent}%',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: semantic.successContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${snapshot.overallPercent}% Overall',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: semantic.success,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _PillarProgressRow(
+              label: 'Grammar Lessons',
+              completed: snapshot.grammarTopicsCompleted,
+              total: snapshot.grammarTopicsTotal,
+              color: scheme.primary,
+            ),
+            const SizedBox(height: 8),
+            _PillarProgressRow(
+              label: 'Communication Scenarios',
+              completed: snapshot.communicationCompleted,
+              total: snapshot.communicationTotal,
+              color: semantic.success,
+            ),
+            const SizedBox(height: 8),
+            _PillarProgressRow(
+              label: 'Vocabulary Saved',
+              completed: snapshot.vocabularySaved,
+              total: snapshot.vocabularyTotal,
+              color: semantic.warning,
+            ),
+            const SizedBox(height: 8),
+            _PillarProgressRow(
+              label: 'Writing Prompts',
+              completed: snapshot.writingCompleted,
+              total: snapshot.writingTotal,
+              color: scheme.secondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PillarProgressRow extends StatelessWidget {
+  const _PillarProgressRow({
+    required this.label,
+    required this.completed,
+    required this.total,
+    required this.color,
+  });
+
+  final String label;
+  final int completed;
+  final int total;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final ratio = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              '$completed / $total',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 6,
+            color: color,
+            backgroundColor: scheme.surfaceContainerHighest,
+          ),
+        ),
+      ],
     );
   }
 }
