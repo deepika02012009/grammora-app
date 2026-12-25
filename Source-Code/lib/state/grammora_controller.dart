@@ -102,6 +102,7 @@ class GrammoraController extends ChangeNotifier {
   List<WritingEntry> _writingEntries = [];
   List<UserAccount> _accounts = [];
   Set<String> _savedVocabularyIds = {};
+  DailyChallengeProgress? _dailyChallengeProgress;
   UserAccount? _currentUser;
   AuthSession? _activeSession;
 
@@ -158,6 +159,58 @@ class GrammoraController extends ChangeNotifier {
   }
 
   bool isWordSaved(String wordId) => _savedVocabularyIds.contains(wordId);
+
+  static const int dailyChallengeQuestionCount = 5;
+
+  String get todayDateKey {
+    final now = _clock();
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return '${now.year}-$month-$day';
+  }
+
+  /// Deterministic 5-question daily grammar challenge spanning distinct topics.
+  List<GrammarQuestion> get dailyChallengeQuestions {
+    final all = questions;
+    if (all.length <= dailyChallengeQuestionCount) return all;
+    final now = _clock();
+    final daySeed = DateTime(now.year, now.month, now.day)
+            .difference(DateTime(2026, 1, 1))
+            .inDays
+            .abs();
+    final start = (daySeed * 3) % all.length;
+
+    final selected = <GrammarQuestion>[];
+    final seenTopics = <String>{};
+    for (var offset = 0; offset < all.length; offset++) {
+      final candidate = all[(start + offset) % all.length];
+      if (seenTopics.add(candidate.topicId)) {
+        selected.add(candidate);
+        if (selected.length == dailyChallengeQuestionCount) break;
+      }
+    }
+    return selected;
+  }
+
+  DailyChallengeProgress get todayChallengeProgress {
+    final key = todayDateKey;
+    final stored = _dailyChallengeProgress;
+    if (stored != null && stored.dateKey == key) {
+      return stored;
+    }
+    return DailyChallengeProgress(dateKey: key);
+  }
+
+  int get dailyChallengeCompletedCount =>
+      todayChallengeProgress.completedQuestionIds.length;
+
+  int get dailyChallengeCorrectCount => todayChallengeProgress.correctCount;
+
+  bool get isDailyChallengeComplete =>
+      dailyChallengeCompletedCount >= dailyChallengeQuestions.length;
+
+  bool isDailyQuestionCompleted(String questionId) =>
+      todayChallengeProgress.completedQuestionIds.contains(questionId);
 
   GrammarQuestion get dailyQuickQuestion =>
       questions[_quickQuestionIndex % questions.length];
@@ -347,6 +400,7 @@ class GrammoraController extends ChangeNotifier {
     _writingEntries = await _storage.loadWritingEntries();
     _accounts = await _storage.loadAccounts();
     _savedVocabularyIds = await _storage.loadSavedVocabularyIds();
+    _dailyChallengeProgress = await _storage.loadDailyChallengeProgress();
 
     final session = await _storage.loadSession();
     final now = _clock();
@@ -784,5 +838,33 @@ class GrammoraController extends ChangeNotifier {
     await _storage.saveWritingEntries(_writingEntries);
     await _storage.saveDecisions(_decisions);
     return entry;
+  }
+
+  /// Records a daily grammar challenge answer and updates today's progress.
+  Future<LearningDecision> recordDailyChallengeAnswer({
+    required GrammarQuestion question,
+    required int selectedOptionIndex,
+  }) async {
+    final decision = await recordGrammarDecision(
+      question: question,
+      selectedOptionIndex: selectedOptionIndex,
+    );
+
+    final current = todayChallengeProgress;
+    if (!current.completedQuestionIds.contains(question.id)) {
+      final updatedIds = List<String>.from(current.completedQuestionIds)
+        ..add(question.id);
+      final updatedCorrect =
+          current.correctCount + (decision.isCorrect ? 1 : 0);
+      _dailyChallengeProgress = DailyChallengeProgress(
+        dateKey: current.dateKey,
+        completedQuestionIds: updatedIds,
+        correctCount: updatedCorrect,
+      );
+      notifyListeners();
+      await _storage.saveDailyChallengeProgress(_dailyChallengeProgress!);
+    }
+
+    return decision;
   }
 }

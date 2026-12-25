@@ -7,6 +7,7 @@ import '../widgets/daily_goal_ring.dart';
 import '../widgets/logout_dialog.dart';
 import '../widgets/quick_choice_card.dart';
 import '../widgets/stat_pill.dart';
+import 'daily_challenge_screen.dart';
 import 'grammar_quiz_hub_screen.dart';
 import 'vocabulary_screen.dart';
 import 'writing_lab_screen.dart';
@@ -165,6 +166,20 @@ class HomeScreen extends StatelessWidget {
                 totalDecisions: controller.decisions.length,
                 semantic: semantic,
                 onStartPractice: () => controller.selectTab(1),
+              ),
+              const SizedBox(height: 16),
+              _DailyChallengeBanner(
+                completedCount: controller.dailyChallengeCompletedCount,
+                totalCount: controller.dailyChallengeQuestions.length,
+                correctCount: controller.dailyChallengeCorrectCount,
+                isComplete: controller.isDailyChallengeComplete,
+                semantic: semantic,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        DailyChallengeScreen(controller: controller),
+                  ),
+                ),
               ),
               const SizedBox(height: 22),
               Text(
@@ -971,6 +986,106 @@ class _RecentDecisionsSection extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _DailyChallengeBanner extends StatelessWidget {
+  const _DailyChallengeBanner({
+    required this.completedCount,
+    required this.totalCount,
+    required this.correctCount,
+    required this.isComplete,
+    required this.semantic,
+    required this.onTap,
+  });
+
+  final int completedCount;
+  final int totalCount;
+  final int correctCount;
+  final bool isComplete;
+  final GrammoraSemanticColors semantic;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final progress =
+        totalCount == 0 ? 0.0 : (completedCount / totalCount).clamp(0.0, 1.0);
+
+    return Card(
+      child: InkWell(
+        key: const ValueKey('home-daily-challenge-card'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: isComplete
+                          ? semantic.successContainer
+                          : semantic.warningContainer,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(
+                      isComplete
+                          ? Icons.emoji_events_rounded
+                          : Icons.bolt_rounded,
+                      color:
+                          isComplete ? semantic.success : semantic.warning,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Daily Grammar Challenge',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isComplete
+                              ? 'Completed today • $correctCount/$totalCount accurate'
+                              : '$completedCount/$totalCount completed today • Fresh 5-topic sprint',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  color: isComplete ? semantic.success : scheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

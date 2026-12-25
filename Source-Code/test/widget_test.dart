@@ -770,4 +770,78 @@ void main() {
     expect(controller.writingEntries.length, 1);
     expect(find.text('My Writing Entries'), findsOneWidget);
   });
+
+  test('Daily Grammar Challenge selects 5 topics, persists, and resets next day',
+      () async {
+    var now = DateTime(2026, 12, 25, 23, 15);
+    final storage = LocalStorageService(InMemoryStorageBackend());
+    final controller = await _createInitializedController(
+      asGuest: true,
+      storage: storage,
+      clock: () => now,
+    );
+
+    final dayOneQuestions = controller.dailyChallengeQuestions;
+    expect(dayOneQuestions.length, 5);
+    expect(dayOneQuestions.map((q) => q.topicId).toSet().length, 5);
+
+    await controller.recordDailyChallengeAnswer(
+      question: dayOneQuestions.first,
+      selectedOptionIndex: dayOneQuestions.first.correctIndex,
+    );
+    expect(controller.dailyChallengeCompletedCount, 1);
+    expect(controller.dailyChallengeCorrectCount, 1);
+
+    // Reload same day -> progress persists.
+    final sameDayReload = GrammoraController(
+      storage: storage,
+      clock: () => now,
+    );
+    await sameDayReload.initialize();
+    expect(sameDayReload.dailyChallengeCompletedCount, 1);
+
+    // Next day -> progress resets cleanly for the new date key.
+    now = DateTime(2026, 12, 26, 8, 0);
+    final nextDayController = GrammoraController(
+      storage: storage,
+      clock: () => now,
+    );
+    await nextDayController.initialize();
+    expect(nextDayController.dailyChallengeCompletedCount, 0);
+    expect(nextDayController.dailyChallengeQuestions.length, 5);
+  });
+
+  testWidgets('Daily Grammar Challenge completes all 5 questions from Home',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0/5 completed today • Fresh 5-topic sprint'), findsOneWidget);
+
+    final dcCard = find.byKey(const ValueKey('home-daily-challenge-card'));
+    await tester.scrollUntilVisible(dcCard, 150);
+    await tester.tap(dcCard);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daily Grammar Challenge'), findsOneWidget);
+    expect(find.text('5-Question Grammar Challenge'), findsOneWidget);
+    expect(find.text('Weekly Habit Strip'), findsOneWidget);
+
+    for (final q in controller.dailyChallengeQuestions) {
+      final optFinder = find.byKey(ValueKey('dc-${q.id}-opt-${q.correctIndex}'));
+      await tester.scrollUntilVisible(optFinder, 180);
+      await tester.tap(optFinder);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.scrollUntilVisible(
+      find.text('Daily Challenge Complete!'),
+      -200,
+    );
+    expect(find.text('Daily Challenge Complete!'), findsOneWidget);
+    expect(controller.isDailyChallengeComplete, isTrue);
+    expect(controller.dailyChallengeCorrectCount, 5);
+  });
 }

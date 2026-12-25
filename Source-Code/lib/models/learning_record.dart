@@ -143,6 +143,36 @@ class QuizResult {
   }
 }
 
+/// Tracks the learner's progress on today's 5-question daily grammar challenge.
+class DailyChallengeProgress {
+  const DailyChallengeProgress({
+    required this.dateKey,
+    this.completedQuestionIds = const [],
+    this.correctCount = 0,
+  });
+
+  final String dateKey;
+  final List<String> completedQuestionIds;
+  final int correctCount;
+
+  Map<String, dynamic> toJson() => {
+        'dateKey': dateKey,
+        'completedQuestionIds': completedQuestionIds,
+        'correctCount': correctCount,
+      };
+
+  factory DailyChallengeProgress.fromJson(Map<String, dynamic> json) {
+    final ids = (json['completedQuestionIds'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .toList();
+    return DailyChallengeProgress(
+      dateKey: json['dateKey'] as String,
+      completedQuestionIds: ids,
+      correctCount: (json['correctCount'] as int?) ?? 0,
+    );
+  }
+}
+
 /// User preferences persisted locally across sessions.
 class AppPreferences {
   const AppPreferences({

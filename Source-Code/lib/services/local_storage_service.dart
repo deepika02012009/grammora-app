@@ -77,6 +77,7 @@ class LocalStorageService {
   static const _savedVocabKey = 'grammora_saved_vocab_v1';
   static const _quizResultsKey = 'grammora_quiz_results_v1';
   static const _writingEntriesKey = 'grammora_writing_entries_v1';
+  static const _dailyChallengeKey = 'grammora_daily_challenge_v1';
 
   final StorageBackend _backend;
 
@@ -165,6 +166,22 @@ class LocalStorageService {
   Future<void> saveWritingEntries(List<WritingEntry> entries) async {
     final payload = jsonEncode(entries.map((item) => item.toJson()).toList());
     await _backend.setString(_writingEntriesKey, payload);
+  }
+
+  Future<DailyChallengeProgress?> loadDailyChallengeProgress() async {
+    final raw = await _backend.getString(_dailyChallengeKey);
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    return DailyChallengeProgress.fromJson(decoded);
+  }
+
+  Future<void> saveDailyChallengeProgress(
+    DailyChallengeProgress progress,
+  ) async {
+    await _backend.setString(
+      _dailyChallengeKey,
+      jsonEncode(progress.toJson()),
+    );
   }
 
   Future<AppPreferences> loadPreferences() async {
