@@ -64,15 +64,15 @@ class InMemoryStorageBackend implements StorageBackend {
   }
 }
 
-/// Persists Grammora decisions, user accounts, and preferences locally on-device.
+/// Persists Grammora decisions, user accounts, sessions, and preferences offline.
 class LocalStorageService {
   LocalStorageService(this._backend);
 
   static const _decisionsKey = 'grammora_decisions_v1';
   static const _themeModeKey = 'grammora_theme_mode_v1';
   static const _dailyGoalKey = 'grammora_daily_goal_v1';
-  static const _accountsKey = 'grammora_accounts_v1';
-  static const _activeEmailKey = 'grammora_active_email_v1';
+  static const _accountsKey = 'grammora_accounts_v2';
+  static const _sessionKey = 'grammora_auth_session_v1';
 
   final StorageBackend _backend;
 
@@ -109,14 +109,18 @@ class LocalStorageService {
     await _backend.setString(_accountsKey, payload);
   }
 
-  Future<String?> loadActiveEmail() async =>
-      _backend.getString(_activeEmailKey);
+  Future<AuthSession?> loadSession() async {
+    final raw = await _backend.getString(_sessionKey);
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    return AuthSession.fromJson(decoded);
+  }
 
-  Future<void> saveActiveEmail(String? email) async {
-    if (email == null || email.isEmpty) {
-      await _backend.remove(_activeEmailKey);
+  Future<void> saveSession(AuthSession? session) async {
+    if (session == null) {
+      await _backend.remove(_sessionKey);
     } else {
-      await _backend.setString(_activeEmailKey, email);
+      await _backend.setString(_sessionKey, jsonEncode(session.toJson()));
     }
   }
 

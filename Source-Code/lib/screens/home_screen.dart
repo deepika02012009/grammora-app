@@ -4,6 +4,7 @@ import '../models/learning_record.dart';
 import '../state/grammora_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/daily_goal_ring.dart';
+import '../widgets/logout_dialog.dart';
 import '../widgets/quick_choice_card.dart';
 import '../widgets/stat_pill.dart';
 
@@ -40,6 +41,7 @@ class HomeScreen extends StatelessWidget {
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
         final scheme = theme.colorScheme;
+        final semantic = theme.extension<GrammoraSemanticColors>()!;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           child: Column(
@@ -76,14 +78,45 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: semantic.successContainer.withAlpha(140),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.verified_user_rounded,
+                      size: 18,
+                      color: semantic.success,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Active session • Salted PBKDF2-SHA256',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: semantic.success,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               OutlinedButton.icon(
+                key: const ValueKey('account-logout-btn'),
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
-                  controller.signOut();
+                  showLogoutConfirmationDialog(
+                    context: context,
+                    controller: controller,
+                  );
                 },
                 icon: const Icon(Icons.logout_rounded),
-                label: const Text('Sign Out'),
+                label: const Text('Log Out'),
               ),
             ],
           ),

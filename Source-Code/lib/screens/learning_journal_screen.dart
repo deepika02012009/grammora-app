@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/grammora_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/logout_dialog.dart';
 
 enum _JournalFilter { all, mistakes, bookmarked }
 
@@ -44,7 +45,25 @@ class _LearningJournalScreenState extends State<LearningJournalScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
             children: [
-              Text('Learning Journal', style: theme.textTheme.headlineMedium),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Learning Journal',
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                  ),
+                  if (widget.controller.isSignedIn)
+                    IconButton.filledTonal(
+                      onPressed: () => showLogoutConfirmationDialog(
+                        context: context,
+                        controller: widget.controller,
+                      ),
+                      tooltip: 'Log out',
+                      icon: const Icon(Icons.logout_rounded),
+                    ),
+                ],
+              ),
               const SizedBox(height: 4),
               Text(
                 'Every selection and rule explanation retained offline for review.',

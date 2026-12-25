@@ -1,20 +1,28 @@
-import 'dart:convert';
+import '../services/password_security.dart';
 
-/// Offline user account created during registration.
+/// Offline user account created during registration with salted PBKDF2 hash.
 class UserAccount {
   const UserAccount({
     required this.id,
     required this.name,
     required this.email,
+    required this.salt,
+    required this.iterations,
     required this.passwordDigest,
     required this.createdAtIso,
+    this.failedAttempts = 0,
+    this.lockedUntilIso,
   });
 
   final String id;
   final String name;
   final String email;
+  final String salt;
+  final int iterations;
   final String passwordDigest;
   final String createdAtIso;
+  final int failedAttempts;
+  final String? lockedUntilIso;
 
   /// First name or full name for friendly greetings.
   String get firstName {
@@ -35,29 +43,58 @@ class UserAccount {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
-  /// Deterministic pure-Dart salted digest so plain passwords are not stored raw.
-  static String hashPassword({
-    required String email,
-    required String password,
+  bool isLockedAt(DateTime now) {
+    if (lockedUntilIso == null) return false;
+    final lockedUntil = DateTime.tryParse(lockedUntilIso!);
+    if (lockedUntil == null) return false;
+    return now.isBefore(lockedUntil);
+  }
+
+  int remainingLockSeconds(DateTime now) {
+    if (lockedUntilIso == null) return 0;
+    final lockedUntil = DateTime.tryParse(lockedUntilIso!);
+    if (lockedUntil == null) return 0;
+    final diff = lockedUntil.difference(now).inSeconds;
+    return diff > 0 ? diff + 1 : 0;
+  }
+
+  bool verifyPassword(String candidatePassword) {
+    return PasswordSecurity.verifyPassword(
+      password: candidatePassword,
+      salt: salt,
+      iterations: iterations,
+      expectedDigest: passwordDigest,
+    );
+  }
+
+  UserAccount copyWith({
+    int? failedAttempts,
+    String? lockedUntilIso,
+    bool clearLock = false,
   }) {
-    final input = utf8.encode('${email.trim().toLowerCase()}::$password');
-    var h1 = 0x811c9dc5;
-    var h2 = 0x9e3779b9;
-    for (final byte in input) {
-      h1 ^= byte;
-      h1 = (h1 * 0x01000193) & 0xffffffff;
-      h2 = ((h2 << 5) + h2 + byte) & 0xffffffff;
-    }
-    return '${h1.toRadixString(16).padLeft(8, '0')}'
-        '${h2.toRadixString(16).padLeft(8, '0')}';
+    return UserAccount(
+      id: id,
+      name: name,
+      email: email,
+      salt: salt,
+      iterations: iterations,
+      passwordDigest: passwordDigest,
+      createdAtIso: createdAtIso,
+      failedAttempts: failedAttempts ?? this.failedAttempts,
+      lockedUntilIso: clearLock ? null : (lockedUntilIso ?? this.lockedUntilIso),
+    );
   }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'email': email,
+        'salt': salt,
+        'iterations': iterations,
         'passwordDigest': passwordDigest,
         'createdAtIso': createdAtIso,
+        'failedAttempts': failedAttempts,
+        'lockedUntilIso': lockedUntilIso,
       };
 
   factory UserAccount.fromJson(Map<String, dynamic> json) {
@@ -65,8 +102,54 @@ class UserAccount {
       id: json['id'] as String,
       name: json['name'] as String,
       email: json['email'] as String,
+      salt: (json['salt'] as String?) ?? '',
+      iterations:
+          (json['iterations'] as int?) ?? PasswordSecurity.defaultIterations,
       passwordDigest: json['passwordDigest'] as String,
       createdAtIso: json['createdAtIso'] as String,
+      failedAttempts: (json['failedAttempts'] as int?) ?? 0,
+      lockedUntilIso: json['lockedUntilIso'] as String?,
+    );
+  }
+}
+
+/// Persisted active login session with CSPRNG token and expiration timestamp.
+class AuthSession {
+  const AuthSession({
+    required this.token,
+    required this.userId,
+    required this.email,
+    required this.issuedAtIso,
+    required this.expiresAtIso,
+  });
+
+  final String token;
+  final String userId;
+  final String email;
+  final String issuedAtIso;
+  final String expiresAtIso;
+
+  bool isExpiredAt(DateTime now) {
+    final expiry = DateTime.tryParse(expiresAtIso);
+    if (expiry == null) return true;
+    return !now.isBefore(expiry);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'token': token,
+        'userId': userId,
+        'email': email,
+        'issuedAtIso': issuedAtIso,
+        'expiresAtIso': expiresAtIso,
+      };
+
+  factory AuthSession.fromJson(Map<String, dynamic> json) {
+    return AuthSession(
+      token: json['token'] as String,
+      userId: json['userId'] as String,
+      email: json['email'] as String,
+      issuedAtIso: json['issuedAtIso'] as String,
+      expiresAtIso: json['expiresAtIso'] as String,
     );
   }
 }

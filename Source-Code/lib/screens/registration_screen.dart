@@ -5,7 +5,7 @@ import '../theme/app_theme.dart';
 
 enum _AuthMode { register, signIn }
 
-/// Offline-first Registration and Sign-In screen with Name, Email, and Password.
+/// Offline-first Registration and Secure Sign-In screen.
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({
     super.key,
@@ -24,10 +24,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  _AuthMode _mode = _AuthMode.register;
+  late _AuthMode _mode;
   bool _obscurePassword = true;
   bool _isSubmitting = false;
   String? _authError;
+
+  @override
+  void initState() {
+    super.initState();
+    _mode = widget.controller.hasRegisteredAccounts
+        ? _AuthMode.signIn
+        : _AuthMode.register;
+  }
 
   @override
   void dispose() {
@@ -57,6 +65,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   Future<void> _submit() async {
     setState(() => _authError = null);
+    widget.controller.clearAuthStatusMessage();
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
@@ -88,6 +97,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final isRegister = _mode == _AuthMode.register;
     final strength = _passwordStrength(_passwordController.text);
+    final statusMessage = widget.controller.authStatusMessage;
 
     return Scaffold(
       body: SafeArea(
@@ -151,7 +161,36 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  if (statusMessage != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: semantic.successContainer,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 18,
+                            color: semantic.success,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              statusMessage,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: semantic.success,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(22),
@@ -196,6 +235,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 setState(() {
                                   _mode = selection.first;
                                   _authError = null;
+                                  _passwordController.clear();
                                 });
                               },
                             ),
@@ -257,7 +297,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               onFieldSubmitted: (_) => _submit(),
                               decoration: InputDecoration(
                                 labelText: 'Password',
-                                hintText: 'Minimum 6 characters',
+                                hintText: isRegister
+                                    ? 'Minimum 6 characters'
+                                    : 'Enter your password',
                                 prefixIcon:
                                     const Icon(Icons.lock_outline_rounded),
                                 suffixIcon: IconButton(
@@ -345,6 +387,24 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               child: Text(
                                 isRegister ? 'Create Account' : 'Sign In',
                               ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.shield_outlined,
+                                  size: 14,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Protected with salted PBKDF2-SHA256',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

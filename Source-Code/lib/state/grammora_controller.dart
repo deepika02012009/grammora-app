@@ -7,16 +7,19 @@ import '../models/grammar_models.dart';
 import '../models/learning_record.dart';
 import '../models/user_account.dart';
 import '../services/local_storage_service.dart';
+import '../services/password_security.dart';
 
-/// Result returned by offline registration or sign-in actions.
+/// Result returned by offline registration or login actions.
 class AuthActionResult {
   const AuthActionResult({
     required this.success,
     this.errorMessage,
+    this.isLockedOut = false,
   });
 
   final bool success;
   final String? errorMessage;
+  final bool isLockedOut;
 }
 
 /// Central offline-first state controller for Grammora.
@@ -27,6 +30,10 @@ class GrammoraController extends ChangeNotifier {
   })  : _storage = storage,
         _clock = clock ?? DateTime.now;
 
+  static const int maxFailedAttempts = 5;
+  static const Duration lockoutDuration = Duration(seconds: 30);
+  static const Duration sessionDuration = Duration(days: 7);
+
   final LocalStorageService _storage;
   final DateTime Function() _clock;
 
@@ -36,11 +43,13 @@ class GrammoraController extends ChangeNotifier {
   int? _quickSelectedOptionIndex;
   bool _quickChallengeSaved = false;
   bool _guestModeActive = false;
+  String? _authStatusMessage;
 
   AppPreferences _preferences = const AppPreferences();
   List<LearningDecision> _decisions = [];
   List<UserAccount> _accounts = [];
   UserAccount? _currentUser;
+  AuthSession? _activeSession;
 
   bool get isInitialized => _initialized;
   int get selectedTabIndex => _selectedTabIndex;
@@ -48,9 +57,12 @@ class GrammoraController extends ChangeNotifier {
   int get dailyGoal => _preferences.dailyGoal;
 
   UserAccount? get currentUser => _currentUser;
-  bool get isSignedIn => _currentUser != null;
-  bool get isGuestMode => _guestModeActive && _currentUser == null;
-  bool get shouldShowAuthGate => !_guestModeActive && _currentUser == null;
+  AuthSession? get activeSession => _activeSession;
+  bool get isSignedIn => _currentUser != null && _activeSession != null;
+  bool get isGuestMode => _guestModeActive && !isSignedIn;
+  bool get shouldShowAuthGate => !_guestModeActive && !isSignedIn;
+  bool get hasRegisteredAccounts => _accounts.isNotEmpty;
+  String? get authStatusMessage => _authStatusMessage;
   List<UserAccount> get registeredAccounts => List.unmodifiable(_accounts);
 
   List<GrammarTopic> get topics => GrammarCurriculum.topics;
@@ -150,20 +162,29 @@ class GrammoraController extends ChangeNotifier {
     _preferences = await _storage.loadPreferences();
     _decisions = await _storage.loadDecisions();
     _accounts = await _storage.loadAccounts();
-    final activeEmail = await _storage.loadActiveEmail();
-    if (activeEmail != null && activeEmail.isNotEmpty) {
+
+    final session = await _storage.loadSession();
+    final now = _clock();
+    if (session != null && !session.isExpiredAt(now)) {
       for (final account in _accounts) {
-        if (account.email.toLowerCase() == activeEmail.toLowerCase()) {
+        if (account.id == session.userId &&
+            account.email.toLowerCase() == session.email.toLowerCase()) {
           _currentUser = account;
+          _activeSession = session;
           break;
         }
       }
+    } else if (session != null) {
+      // Clear expired session token automatically.
+      await _storage.saveSession(null);
+      _authStatusMessage = 'Your previous session expired. Please sign in again.';
     }
+
     _initialized = true;
     notifyListeners();
   }
 
-  /// Registers a new offline user account with name, email, and password.
+  /// Registers a new offline account using salted PBKDF2-HMAC-SHA256.
   Future<AuthActionResult> registerUser({
     required String name,
     required String email,
@@ -203,79 +224,157 @@ class GrammoraController extends ChangeNotifier {
     }
 
     final now = _clock();
+    final salt = PasswordSecurity.generateRandomToken(byteLength: 16);
+    final digest = PasswordSecurity.deriveKey(
+      password: password,
+      salt: salt,
+    );
     final account = UserAccount(
       id: 'usr-${now.microsecondsSinceEpoch}',
       name: cleanName,
       email: cleanEmail,
-      passwordDigest: UserAccount.hashPassword(
-        email: cleanEmail,
-        password: password,
-      ),
+      salt: salt,
+      iterations: PasswordSecurity.defaultIterations,
+      passwordDigest: digest,
       createdAtIso: now.toIso8601String(),
     );
 
+    final session = _createSessionFor(account, now);
     _accounts = [account, ..._accounts];
     _currentUser = account;
+    _activeSession = session;
     _guestModeActive = false;
+    _authStatusMessage = null;
     notifyListeners();
 
     await _storage.saveAccounts(_accounts);
-    await _storage.saveActiveEmail(cleanEmail);
+    await _storage.saveSession(session);
     return const AuthActionResult(success: true);
   }
 
-  /// Signs into an existing offline account on this device.
+  /// Signs in with constant-time PBKDF2 verification and brute-force lockout.
   Future<AuthActionResult> signIn({
     required String email,
     required String password,
   }) async {
     final cleanEmail = email.trim().toLowerCase();
-    final matching = _accounts
-        .where((account) => account.email.toLowerCase() == cleanEmail)
-        .toList();
-
-    if (matching.isEmpty) {
+    if (!isValidEmail(cleanEmail) || password.isEmpty) {
       return const AuthActionResult(
         success: false,
-        errorMessage: 'No account found for this email on this device.',
+        errorMessage: 'Enter a valid email and password.',
       );
     }
 
-    final account = matching.first;
-    final digest = UserAccount.hashPassword(
-      email: cleanEmail,
-      password: password,
+    final index = _accounts.indexWhere(
+      (account) => account.email.toLowerCase() == cleanEmail,
     );
-    if (account.passwordDigest != digest) {
+
+    if (index == -1) {
+      // Perform constant-work dummy derivation to avoid timing differences.
+      PasswordSecurity.deriveKey(
+        password: password,
+        salt: 'grammora-dummy-salt',
+      );
       return const AuthActionResult(
         success: false,
-        errorMessage: 'Incorrect password. Please try again.',
+        errorMessage: 'Invalid email or password.',
       );
     }
+
+    final now = _clock();
+    var account = _accounts[index];
+    if (account.isLockedAt(now)) {
+      final remaining = account.remainingLockSeconds(now);
+      return AuthActionResult(
+        success: false,
+        isLockedOut: true,
+        errorMessage:
+            'Too many failed attempts. Try again in $remaining seconds.',
+      );
+    }
+
+    final valid = account.verifyPassword(password);
+    if (!valid) {
+      final nextFailures = account.failedAttempts + 1;
+      final shouldLock = nextFailures >= maxFailedAttempts;
+      final updated = account.copyWith(
+        failedAttempts: shouldLock ? 0 : nextFailures,
+        lockedUntilIso: shouldLock
+            ? now.add(lockoutDuration).toIso8601String()
+            : null,
+      );
+      _accounts = List<UserAccount>.from(_accounts)..[index] = updated;
+      await _storage.saveAccounts(_accounts);
+
+      if (shouldLock) {
+        return AuthActionResult(
+          success: false,
+          isLockedOut: true,
+          errorMessage:
+              'Account temporarily locked for ${lockoutDuration.inSeconds} seconds due to repeated failed attempts.',
+        );
+      }
+      final left = maxFailedAttempts - nextFailures;
+      return AuthActionResult(
+        success: false,
+        errorMessage:
+            'Invalid email or password. $left ${left == 1 ? 'attempt' : 'attempts'} remaining.',
+      );
+    }
+
+    // Successful login: reset failure counter and issue fresh session token.
+    account = account.copyWith(failedAttempts: 0, clearLock: true);
+    _accounts = List<UserAccount>.from(_accounts)..[index] = account;
+    final session = _createSessionFor(account, now);
 
     _currentUser = account;
+    _activeSession = session;
     _guestModeActive = false;
+    _authStatusMessage = null;
     notifyListeners();
-    await _storage.saveActiveEmail(cleanEmail);
+
+    await _storage.saveAccounts(_accounts);
+    await _storage.saveSession(session);
     return const AuthActionResult(success: true);
+  }
+
+  AuthSession _createSessionFor(UserAccount account, DateTime now) {
+    return AuthSession(
+      token: PasswordSecurity.generateRandomToken(byteLength: 32),
+      userId: account.id,
+      email: account.email,
+      issuedAtIso: now.toIso8601String(),
+      expiresAtIso: now.add(sessionDuration).toIso8601String(),
+    );
   }
 
   void continueAsGuest() {
     _guestModeActive = true;
+    _authStatusMessage = null;
     notifyListeners();
   }
 
   void openRegistrationFromGuest() {
     _guestModeActive = false;
+    _authStatusMessage = null;
     notifyListeners();
   }
 
+  void clearAuthStatusMessage() {
+    if (_authStatusMessage == null) return;
+    _authStatusMessage = null;
+    notifyListeners();
+  }
+
+  /// Securely logs out, revoking the persisted session token and resetting UI tab.
   Future<void> signOut() async {
     _currentUser = null;
+    _activeSession = null;
     _guestModeActive = false;
     _selectedTabIndex = 0;
+    _authStatusMessage = 'You have been logged out securely.';
     notifyListeners();
-    await _storage.saveActiveEmail(null);
+    await _storage.saveSession(null);
   }
 
   static bool isValidEmail(String email) {
