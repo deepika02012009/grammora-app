@@ -309,9 +309,10 @@ void main() {
     expect(find.text('100%'), findsAtLeastNWidgets(1));
   });
 
-  test('All 13 grammar topics include simple rules, examples, and questions', () {
+  test('All 13 grammar topics include rules, hints, and multiple questions', () {
     final topics = GrammarCurriculum.topics;
     expect(topics.length, 13);
+    expect(GrammarCurriculum.questions.length, 26);
 
     final categories = topics.map((t) => t.category).toSet();
     expect(
@@ -328,13 +329,18 @@ void main() {
         expect(rule.incorrectExample, isNotEmpty);
         expect(rule.quickTip, isNotEmpty);
       }
-      final hasQuestion =
-          GrammarCurriculum.questions.any((q) => q.topicId == topic.id);
-      expect(hasQuestion, isTrue);
+      final topicQuestions = GrammarCurriculum.questions
+          .where((q) => q.topicId == topic.id)
+          .toList();
+      expect(topicQuestions.length, greaterThanOrEqualTo(2));
+      for (final q in topicQuestions) {
+        expect(q.hint, isNotEmpty);
+      }
     }
   });
 
-  testWidgets('Grammar Hub filters Nouns/Pronouns/Verbs/Tenses/Adjectives and opens lesson',
+  testWidgets(
+      'Grammar Hub opens LessonDetailScreen and completes interactive practice',
       (tester) async {
     final controller = await _createInitializedController(asGuest: true);
 
@@ -374,7 +380,62 @@ void main() {
       find.text('Use -er or "more", never both together'),
       findsOneWidget,
     );
-    expect(find.text('Try a Quick Check'), findsOneWidget);
+
+    // Toggle common mistake comparison interactively.
+    await tester.tap(find.text('Compare Common Mistake').first);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This checklist is more clearer than the old one.'),
+      findsOneWidget,
+    );
+
+    // Launch the 2-question interactive practice lesson.
+    final startPracticeBtn =
+        find.byKey(const ValueKey('start-lesson-practice-btn'));
+    await tester.scrollUntilVisible(startPracticeBtn, 200);
+    await tester.tap(startPracticeBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 1 of 2'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('quiz-hint-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hint:'), findsOneWidget);
+
+    await tester.tap(find.text('encouraged'));
+    await tester.pumpAndSettle();
+
+    final checkBtn = find.byKey(const ValueKey('quiz-check-btn'));
+    await tester.scrollUntilVisible(checkBtn, 150);
+    await tester.tap(checkBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Correct! Decision saved.'), findsOneWidget);
+    expect(find.text('Score: 1/1'), findsOneWidget);
+
+    final nextBtn = find.byKey(const ValueKey('quiz-next-btn'));
+    await tester.scrollUntilVisible(nextBtn, 150);
+    await tester.tap(nextBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+    await tester.tap(find.text('clearer'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(checkBtn, 150);
+    await tester.tap(checkBtn);
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(nextBtn, 150);
+    await tester.tap(nextBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Practice Complete'), findsOneWidget);
+    expect(
+      find.textContaining('You scored 2 out of 2 (100% accuracy).'),
+      findsOneWidget,
+    );
+    expect(controller.decisions.length, 2);
   });
 
   test('VocabularyBank contains words with meanings, examples, and persistence',

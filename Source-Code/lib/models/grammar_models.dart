@@ -46,7 +46,7 @@ class GrammarTopic {
   final List<GrammarRule> rules;
 }
 
-/// An informed-selection grammar question with rationale and trap notes.
+/// An informed-selection grammar question with rationale, hint, and trap notes.
 class GrammarQuestion {
   const GrammarQuestion({
     required this.id,
@@ -58,6 +58,7 @@ class GrammarQuestion {
     required this.correctIndex,
     required this.ruleExplanation,
     required this.commonTrap,
+    this.hint = '',
   });
 
   final String id;
@@ -69,6 +70,7 @@ class GrammarQuestion {
   final int correctIndex;
   final String ruleExplanation;
   final String commonTrap;
+  final String hint;
 
   String get correctChoice => options[correctIndex];
 }

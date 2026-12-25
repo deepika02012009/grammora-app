@@ -375,6 +375,25 @@ class GrammarCurriculum {
           'Use an apostrophe + s ("speaker\'s") to show that the notes belong to one speaker.',
       commonTrap:
           'Leaving out the apostrophe or adding extra plural punctuation.',
+      hint: 'One speaker owns the notes, so use singular possessive (\'s).',
+    ),
+    GrammarQuestion(
+      id: 'q-nouns-proper',
+      topicId: 'nouns-essentials',
+      topicTitle: 'Nouns: Types, Plurals & Possessives',
+      prompt: 'Pick the sentence with accurate proper noun capitalization:',
+      sentenceWithBlank: 'Our trainer ____ will host the session on ____.',
+      options: [
+        'Rohan / friday',
+        'rohan / Friday',
+        'Rohan / Friday',
+      ],
+      correctIndex: 2,
+      ruleExplanation:
+          'Both personal names ("Rohan") and days of the week ("Friday") are proper nouns and must be capitalized.',
+      commonTrap:
+          'Capitalizing a person\'s name while forgetting days or months.',
+      hint: 'Check both the person\'s name and the day of the week.',
     ),
     GrammarQuestion(
       id: 'q-pronouns-object',
@@ -392,6 +411,25 @@ class GrammarCurriculum {
           'After the preposition "with", use the object pronoun "me" ("with me", not "with I").',
       commonTrap:
           'Using "and I" at the end of a sentence even when it is the object of a preposition.',
+      hint: 'Remove "Priya and" to hear what sounds right after "with".',
+    ),
+    GrammarQuestion(
+      id: 'q-pronouns-its',
+      topicId: 'pronouns-clarity',
+      topicTitle: 'Pronouns: Subject, Object & Possessive',
+      prompt: 'Choose between possessive "its" and contraction "it\'s":',
+      sentenceWithBlank: 'The laptop updated ____ drivers, so ____ faster now.',
+      options: [
+        'it\'s / its',
+        'its / it\'s',
+        'its / its',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          '"Its" shows ownership (drivers belonging to the laptop), while "it\'s" means "it is".',
+      commonTrap:
+          'Adding an apostrophe to possessive "its" because most nouns use \'s for ownership.',
+      hint: 'Replace the second blank with "it is"—if it fits, use the apostrophe.',
     ),
     GrammarQuestion(
       id: 'q-verbs-did-base',
@@ -409,6 +447,25 @@ class GrammarCurriculum {
           'Because "Did" already marks the past tense, the main verb stays in its base form ("receive").',
       commonTrap:
           'Putting both "Did" and a past "-ed" verb ("Did... received") in the same question.',
+      hint: '"Did" already carries the past tense.',
+    ),
+    GrammarQuestion(
+      id: 'q-verbs-linking',
+      topicId: 'verbs-foundations',
+      topicTitle: 'Verbs: Action, Linking & Helping',
+      prompt: 'Pick the word that fits after the linking verb "looks":',
+      sentenceWithBlank: 'Your summary looks ____ and easy to scan.',
+      options: [
+        'clearly',
+        'clear',
+        'clearness',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Linking verbs like "look", "seem", and "feel" connect the subject to an adjective ("clear"), not an adverb.',
+      commonTrap:
+          'Adding "-ly" after linking verbs as if they were action verbs.',
+      hint: 'Test by replacing "looks" with "is".',
     ),
     GrammarQuestion(
       id: 'q-tenses-habit',
@@ -426,6 +483,25 @@ class GrammarCurriculum {
           'Regular habits marked by "every Wednesday" use Simple Present ("meets").',
       commonTrap:
           'Using Present Continuous ("is meeting") for a long-term recurring habit.',
+      hint: 'Look at the routine cue "every Wednesday".',
+    ),
+    GrammarQuestion(
+      id: 'q-tenses-future-base',
+      topicId: 'tenses-core',
+      topicTitle: 'Tenses: Present, Past & Future Basics',
+      prompt: 'Select the accurate future plan:',
+      sentenceWithBlank: 'They ____ the new module tomorrow morning.',
+      options: [
+        'will launched',
+        'will launch',
+        'launched tomorrow',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Always follow "will" with the base form of the verb ("will launch").',
+      commonTrap:
+          'Adding "-ed" or "-s" to the verb after "will".',
+      hint: 'Keep the main verb in its simplest base form after "will".',
     ),
     GrammarQuestion(
       id: 'q-adjectives-ed-ing',
@@ -443,6 +519,25 @@ class GrammarCurriculum {
           'Use "-ed" adjectives ("encouraged") to describe a person\'s feeling, and "-ing" for the thing causing it.',
       commonTrap:
           'Confusing "encouraging" (helpful/inspiring) with "encouraged" (how the person feels).',
+      hint: 'The subject is "The learners" (people experiencing a feeling).',
+    ),
+    GrammarQuestion(
+      id: 'q-adjectives-comparative',
+      topicId: 'adjectives-descriptive',
+      topicTitle: 'Adjectives: Comparisons & -ed / -ing',
+      prompt: 'Choose the clean comparative phrasing:',
+      sentenceWithBlank: 'Short sentences are often ____ than long paragraphs.',
+      options: [
+        'more clearer',
+        'clearer',
+        'most clear',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          '"Clear" is a short one-syllable adjective, so use "-er" ("clearer") without adding "more".',
+      commonTrap:
+          'Using double comparatives like "more clearer" or "more faster".',
+      hint: 'Never combine "more" and "-er" on the same adjective.',
     ),
     GrammarQuestion(
       id: 'q-subject-everyone',
@@ -460,6 +555,25 @@ class GrammarCurriculum {
           '"Everyone" is a singular pronoun, so it always pairs with the singular verb "has".',
       commonTrap:
           'Thinking "everyone" means many people and picking the plural verb "have".',
+      hint: 'Focus on the word ending: every-ONE is singular.',
+    ),
+    GrammarQuestion(
+      id: 'q-subject-prepositional-phrase',
+      topicId: 'subject-verb-agreement',
+      topicTitle: 'Subject-Verb Agreement',
+      prompt: 'Match the verb to the true main subject:',
+      sentenceWithBlank: 'The list of grammar tips ____ very helpful.',
+      options: [
+        'are',
+        'is',
+        'were',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'The main subject is singular ("The list"), not "tips" inside the phrase "of grammar tips".',
+      commonTrap:
+          'Matching the verb to the closest plural noun ("tips") instead of the subject ("list").',
+      hint: 'Cross out "of grammar tips" mentally before picking the verb.',
     ),
     GrammarQuestion(
       id: 'q-article-sound',
@@ -477,6 +591,25 @@ class GrammarCurriculum {
           'Because "honest" begins with a vowel sound (/ɒ/), it takes "an" rather than "a".',
       commonTrap:
           'Choosing "a" just because the word starts with the consonant letter "h".',
+      hint: 'Say "honest" out loud—does it start with a vowel sound?',
+    ),
+    GrammarQuestion(
+      id: 'q-article-university',
+      topicId: 'articles-specificity',
+      topicTitle: 'Articles: A, An, and The',
+      prompt: 'Choose the right article based on opening sound:',
+      sentenceWithBlank: 'She joined ____ university speaking club last month.',
+      options: [
+        'an',
+        'a',
+        'the an',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          '"University" begins with a "y" consonant sound (/juː/), so it takes "a".',
+      commonTrap:
+          'Using "an" simply because the spelling starts with the letter "u".',
+      hint: '"University" sounds like "yoo-niversity" at the start.',
     ),
     GrammarQuestion(
       id: 'q-look-forward',
@@ -494,6 +627,25 @@ class GrammarCurriculum {
           'Here, "to" is a preposition rather than an infinitive marker, so it must be followed by a gerund ("meeting") or noun.',
       commonTrap:
           'Learners often use "meet" because "to + base verb" feels familiar after verbs like "want to".',
+      hint: 'After "look forward to", use a noun or an -ing form.',
+    ),
+    GrammarQuestion(
+      id: 'q-prep-time',
+      topicId: 'prepositions-precision',
+      topicTitle: 'Prepositions: In, On, At & "To"',
+      prompt: 'Select the exact prepositions for clock time and day:',
+      sentenceWithBlank: 'Our speaking session begins ____ 4:00 PM ____ Tuesday.',
+      options: [
+        'in / on',
+        'at / on',
+        'on / at',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Use "at" for exact clock times ("at 4:00 PM") and "on" for days of the week ("on Tuesday").',
+      commonTrap:
+          'Mixing up "at" and "in" before clock times.',
+      hint: 'AT = exact clock time, ON = specific day.',
     ),
     GrammarQuestion(
       id: 'q-uncountable-advice',
@@ -511,6 +663,25 @@ class GrammarCurriculum {
           '"Advice" is uncountable in English, so it never takes "-s" or "a/an" directly.',
       commonTrap:
           'Adding "-s" ("advices") or using "an" before uncountable nouns like advice or information.',
+      hint: 'Uncountable nouns never take "-s" or "a/an".',
+    ),
+    GrammarQuestion(
+      id: 'q-uncountable-much-many',
+      topicId: 'countable-uncountable',
+      topicTitle: 'Countable vs. Uncountable Nouns',
+      prompt: 'Choose the right quantifiers for questions and time:',
+      sentenceWithBlank: 'We received ____ questions, though we had ____ time.',
+      options: [
+        'many / little',
+        'much / few',
+        'many / few',
+      ],
+      correctIndex: 0,
+      ruleExplanation:
+          '"Questions" can be counted (many), while "time" in general is uncountable (little).',
+      commonTrap:
+          'Using "much" with plural countable nouns or "few" with uncountable nouns.',
+      hint: 'Can you count "3 questions"? Yes -> "many".',
     ),
     GrammarQuestion(
       id: 'q-past-marker',
@@ -528,6 +699,25 @@ class GrammarCurriculum {
           '"Yesterday afternoon" marks a finished time period, so Past Simple ("finalized") is required.',
       commonTrap:
           'Present Perfect ("has finalized") cannot be paired with a specific finished past time.',
+      hint: '"Yesterday afternoon" is completely finished.',
+    ),
+    GrammarQuestion(
+      id: 'q-present-perfect-since',
+      topicId: 'tenses-perfect',
+      topicTitle: 'Present Perfect vs. Past Simple',
+      prompt: 'Complete the sentence with an ongoing time marker ("since"):',
+      sentenceWithBlank: 'She ____ five communication drills since Monday.',
+      options: [
+        'completed',
+        'has completed',
+        'completes',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          '"Since Monday" connects the past to the present moment, which requires Present Perfect ("has completed").',
+      commonTrap:
+          'Using Past Simple ("completed") with "since + starting point".',
+      hint: '"Since Monday" reaches all the way up to now.',
     ),
     GrammarQuestion(
       id: 'q-polite-mind',
@@ -545,6 +735,25 @@ class GrammarCurriculum {
           'The expression "Would you mind..." always takes a gerund (-ing verb) when asking someone to do something.',
       commonTrap:
           'Using an infinitive ("to review") instead of the -ing form after "mind".',
+      hint: 'Look for the -ing verb form after "Would you mind".',
+    ),
+    GrammarQuestion(
+      id: 'q-modal-base-verb',
+      topicId: 'modals-tone',
+      topicTitle: 'Modals & Polite Requests',
+      prompt: 'Pick the clean verb phrasing after modal "should":',
+      sentenceWithBlank: 'Every presenter should ____ their opening line twice.',
+      options: [
+        'to practice',
+        'practice',
+        'practices',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Modal verbs like "should", "could", and "must" are followed directly by the base verb without "to" or "-s".',
+      commonTrap:
+          'Inserting "to" after a modal ("should to practice").',
+      hint: 'Modal + bare base verb (no "to", no "-s").',
     ),
     GrammarQuestion(
       id: 'q-first-conditional',
@@ -562,13 +771,33 @@ class GrammarCurriculum {
           'In a real future conditional, use Present Simple ("arrives") in the "if" clause and "will" in the result clause.',
       commonTrap:
           'Putting "will" inside both clauses ("If she will arrive...").',
+      hint: 'Leave "will" for the main result clause, not the "if" clause.',
+    ),
+    GrammarQuestion(
+      id: 'q-second-conditional',
+      topicId: 'conditionals-if',
+      topicTitle: 'Conditionals (If-Clauses)',
+      prompt: 'Choose the right verb for an imaginary what-if situation:',
+      sentenceWithBlank: 'If I ____ fluent in three languages, I would travel widely.',
+      options: [
+        'am',
+        'were',
+        'will be',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'In the Second Conditional (imaginary present), use Past Simple ("were") after "if" with "would" in the result.',
+      commonTrap:
+          'Mixing Present Simple ("am") with "would".',
+      hint: 'Imaginary situations pair past form ("were") with "would".',
     ),
     GrammarQuestion(
       id: 'q-parallel-list',
       topicId: 'active-passive-parallel',
       topicTitle: 'Active Voice & Parallel Structure',
       prompt: 'Keep the sentence balanced with parallel structure:',
-      sentenceWithBlank: 'Good speakers listen carefully, speak clearly, and ____ questions warmly.',
+      sentenceWithBlank:
+          'Good speakers listen carefully, speak clearly, and ____ questions warmly.',
       options: [
         'answering',
         'to answer',
@@ -579,6 +808,25 @@ class GrammarCurriculum {
           'Because the first two verbs are base present forms ("listen", "speak"), the third must also be "answer".',
       commonTrap:
           'Switching to "-ing" or "to + verb" on the final item of a list.',
+      hint: 'Match the pattern: listen..., speak..., and ____.',
+    ),
+    GrammarQuestion(
+      id: 'q-active-direct',
+      topicId: 'active-passive-parallel',
+      topicTitle: 'Active Voice & Parallel Structure',
+      prompt: 'Pick the clearest active-voice update for a team email:',
+      sentenceWithBlank: 'Which sentence clearly names who owns the next step?',
+      options: [
+        'The client deck will be updated by Friday.',
+        'Ananya will update the client deck by Friday.',
+        'Updating of the client deck has been scheduled.',
+      ],
+      correctIndex: 1,
+      ruleExplanation:
+          'Active voice ("Ananya will update...") states the actor up front so ownership is unmistakable.',
+      commonTrap:
+          'Using passive voice in action items, leaving readers unsure who is responsible.',
+      hint: 'Look for the sentence that starts with the person taking action.',
     ),
   ];
 }

@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/grammar_models.dart';
 import '../state/grammora_controller.dart';
 import '../theme/app_theme.dart';
+import 'grammar_quiz_screen.dart';
 
-/// Full lesson screen presenting simple grammar explanations, examples, and practice.
+/// Full lesson screen with interactive rule cards and multi-question practice launcher.
 class LessonDetailScreen extends StatefulWidget {
   const LessonDetailScreen({
     super.key,
@@ -20,18 +21,16 @@ class LessonDetailScreen extends StatefulWidget {
 }
 
 class _LessonDetailScreenState extends State<LessonDetailScreen> {
-  int? _selectedOptionIndex;
+  final Set<int> _revealedMistakes = {};
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final semantic = theme.extension<GrammoraSemanticColors>()!;
     final topic = widget.topic;
     final matchingQuestions = widget.controller.questions
         .where((q) => q.topicId == topic.id)
         .toList();
-    final question = matchingQuestions.isEmpty ? null : matchingQuestions.first;
 
     return Scaffold(
       appBar: AppBar(
@@ -91,15 +90,22 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                 const SizedBox(height: 12),
                 ...List.generate(topic.rules.length, (index) {
                   final rule = topic.rules[index];
+                  final showMistake = _revealedMistakes.contains(index);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: _RuleCard(
                       stepNumber: index + 1,
                       rule: rule,
+                      showMistake: showMistake,
+                      onToggleMistake: () => setState(() {
+                        if (!_revealedMistakes.add(index)) {
+                          _revealedMistakes.remove(index);
+                        }
+                      }),
                     ),
                   );
                 }),
-                if (question != null) ...[
+                if (matchingQuestions.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Card(
                     child: Padding(
@@ -110,109 +116,45 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                           Row(
                             children: [
                               Icon(
-                                Icons.quiz_outlined,
-                                size: 20,
+                                Icons.play_circle_outline_rounded,
                                 color: scheme.primary,
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Try a Quick Check',
+                                'Interactive Practice Lesson',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Text(
-                            question.prompt,
+                            'Test these rules across ${matchingQuestions.length} guided questions with hints, sentence previews, and explanations.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            question.sentenceWithBlank,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children:
-                                List.generate(question.options.length, (idx) {
-                              final isSelected = _selectedOptionIndex == idx;
-                              final isCorrect = idx == question.correctIndex;
-                              final hasAnswered = _selectedOptionIndex != null;
-
-                              return ChoiceChip(
-                                label: Text(question.options[idx]),
-                                selected: isSelected,
-                                onSelected: hasAnswered
-                                    ? null
-                                    : (_) async {
-                                        setState(
-                                          () => _selectedOptionIndex = idx,
-                                        );
-                                        await widget.controller
-                                            .recordGrammarDecision(
-                                          question: question,
-                                          selectedOptionIndex: idx,
-                                        );
-                                      },
-                                selectedColor: isCorrect
-                                    ? semantic.successContainer
-                                    : scheme.errorContainer,
-                              );
-                            }),
-                          ),
-                          if (_selectedOptionIndex != null) ...[
-                            const SizedBox(height: 14),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: _selectedOptionIndex ==
-                                        question.correctIndex
-                                    ? semantic.successContainer.withAlpha(140)
-                                    : semantic.warningContainer.withAlpha(150),
-                                borderRadius: BorderRadius.circular(14),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              key: const ValueKey('start-lesson-practice-btn'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => GrammarQuizScreen(
+                                    title: topic.title,
+                                    questions: matchingQuestions,
+                                    controller: widget.controller,
+                                  ),
+                                ),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _selectedOptionIndex ==
-                                            question.correctIndex
-                                        ? 'Correct! Saved to your Journal.'
-                                        : 'Good review! Preferred choice: "${question.correctChoice}"',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: _selectedOptionIndex ==
-                                              question.correctIndex
-                                          ? semantic.success
-                                          : semantic.warning,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    question.ruleExplanation,
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Common trap: ${question.commonTrap}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  ),
-                                ],
+                              icon: const Icon(Icons.quiz_rounded),
+                              label: Text(
+                                'Start Interactive Practice (${matchingQuestions.length} Questions)',
                               ),
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ),
@@ -262,10 +204,14 @@ class _RuleCard extends StatelessWidget {
   const _RuleCard({
     required this.stepNumber,
     required this.rule,
+    required this.showMistake,
+    required this.onToggleMistake,
   });
 
   final int stepNumber;
   final GrammarRule rule;
+  final bool showMistake;
+  final VoidCallback onToggleMistake;
 
   @override
   Widget build(BuildContext context) {
@@ -339,35 +285,52 @@ class _RuleCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: scheme.errorContainer.withAlpha(140),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.cancel_rounded,
-                    size: 18,
-                    color: scheme.error,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      rule.incorrectExample,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onToggleMistake,
+                icon: Icon(
+                  showMistake
+                      ? Icons.visibility_off_outlined
+                      : Icons.compare_arrows_rounded,
+                  size: 16,
+                ),
+                label: Text(
+                  showMistake ? 'Hide Common Mistake' : 'Compare Common Mistake',
+                ),
               ),
             ),
+            if (showMistake) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer.withAlpha(140),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.cancel_rounded,
+                      size: 18,
+                      color: scheme.error,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        rule.incorrectExample,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (rule.quickTip.isNotEmpty) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
