@@ -8,19 +8,21 @@ enum GrammarLevel {
   final String label;
 }
 
-/// A concise grammar rule with contrasting correct and incorrect usage.
+/// A concise grammar rule with plain-English explanation, examples, and tip.
 class GrammarRule {
   const GrammarRule({
     required this.heading,
     required this.explanation,
     required this.correctExample,
     required this.incorrectExample,
+    this.quickTip = '',
   });
 
   final String heading;
   final String explanation;
   final String correctExample;
   final String incorrectExample;
+  final String quickTip;
 }
 
 /// A structured grammar topic in the offline curriculum.

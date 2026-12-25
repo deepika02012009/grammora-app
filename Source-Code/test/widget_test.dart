@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:grammora/data/grammar_curriculum.dart';
 import 'package:grammora/main.dart';
 import 'package:grammora/services/local_storage_service.dart';
 import 'package:grammora/services/password_security.dart';
@@ -198,7 +199,7 @@ void main() {
 
     expect(find.text('0/5'), findsOneWidget);
 
-    await tester.tap(find.text('meeting'));
+    await tester.tap(find.text(controller.dailyQuickQuestion.correctChoice));
     await tester.pumpAndSettle();
 
     expect(find.text('Great decision — saved to your Journal'), findsOneWidget);
@@ -305,5 +306,68 @@ void main() {
     expect(find.text('Topic Breakdown'), findsOneWidget);
     expect(find.text('Activity Timeline'), findsOneWidget);
     expect(find.text('100%'), findsAtLeastNWidgets(1));
+  });
+
+  test('All 8 grammar topics include simple rules, examples, and questions', () {
+    final topics = GrammarCurriculum.topics;
+    expect(topics.length, 8);
+    for (final topic in topics) {
+      expect(topic.rules.length, greaterThanOrEqualTo(2));
+      for (final rule in topic.rules) {
+        expect(rule.heading, isNotEmpty);
+        expect(rule.explanation, isNotEmpty);
+        expect(rule.correctExample, isNotEmpty);
+        expect(rule.incorrectExample, isNotEmpty);
+      }
+      final hasQuestion =
+          GrammarCurriculum.questions.any((q) => q.topicId == topic.id);
+      expect(hasQuestion, isTrue);
+    }
+  });
+
+  testWidgets('Grammar Hub searches topics and opens LessonDetailScreen',
+      (tester) async {
+    final controller = await _createInitializedController(asGuest: true);
+
+    await tester.pumpWidget(GrammoraApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Grammar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        '8 topics with simple explanations, examples, and quick tips.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('grammar-search-field')),
+      'Conditionals',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Conditionals (If-Clauses)'), findsOneWidget);
+    expect(find.text('Subject-Verb Agreement'), findsNothing);
+
+    await tester.tap(find.text('Conditionals (If-Clauses)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Simple Explanations & Examples'), findsOneWidget);
+    expect(find.text('Real future plans (First Conditional)'), findsOneWidget);
+    expect(
+      find.text('If the client approves today, we will start tomorrow.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Try a Quick Check'),
+      findsOneWidget,
+    );
   });
 }

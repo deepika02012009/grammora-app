@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/grammar_models.dart';
 import '../state/grammora_controller.dart';
-import '../theme/app_theme.dart';
 import '../widgets/topic_card.dart';
+import 'lesson_detail_screen.dart';
 
-/// Grammar topic directory with difficulty filter chips and interactive practice.
+/// Grammar topic directory with search, difficulty filters, and full lessons.
 class GrammarHubScreen extends StatefulWidget {
   const GrammarHubScreen({
     super.key,
@@ -19,16 +19,40 @@ class GrammarHubScreen extends StatefulWidget {
 }
 
 class _GrammarHubScreenState extends State<GrammarHubScreen> {
+  final _searchController = TextEditingController();
   GrammarLevel? _selectedLevel;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<GrammarTopic> _filteredTopics() {
+    final normalized = _query.trim().toLowerCase();
+    return widget.controller.topics.where((topic) {
+      if (_selectedLevel != null && topic.level != _selectedLevel) {
+        return false;
+      }
+      if (normalized.isEmpty) return true;
+      final inHeader = topic.title.toLowerCase().contains(normalized) ||
+          topic.category.toLowerCase().contains(normalized) ||
+          topic.summary.toLowerCase().contains(normalized);
+      if (inHeader) return true;
+      return topic.rules.any(
+        (rule) =>
+            rule.heading.toLowerCase().contains(normalized) ||
+            rule.explanation.toLowerCase().contains(normalized),
+      );
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final topics = _selectedLevel == null
-        ? widget.controller.topics
-        : widget.controller.topics
-            .where((t) => t.level == _selectedLevel)
-            .toList();
+    final scheme = theme.colorScheme;
+    final topics = _filteredTopics();
 
     return SafeArea(
       child: Center(
@@ -40,12 +64,41 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
               Text('Grammar Mastery', style: theme.textTheme.headlineMedium),
               const SizedBox(height: 4),
               Text(
-                'Explore clear rules, contrasting examples, and informed-choice drills.',
+                '${widget.controller.topics.length} topics with simple explanations, examples, and quick tips.',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey('grammar-search-field'),
+                controller: _searchController,
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  hintText: 'Search grammar topics (e.g. articles, if, verbs)',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                  filled: true,
+                  fillColor: scheme.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: scheme.outlineVariant),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: scheme.outlineVariant),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -66,148 +119,39 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              ...topics.map(
-                (topic) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: TopicCard(
-                    topic: topic,
-                    onTap: () => _showTopicPreview(context, topic),
+              if (topics.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'No grammar topics match "$_query". Try another keyword or clear the level filter.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ...topics.map(
+                  (topic) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TopicCard(
+                      topic: topic,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => LessonDetailScreen(
+                            topic: topic,
+                            controller: widget.controller,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  void _showTopicPreview(BuildContext context, GrammarTopic topic) {
-    final topicQuestions = widget.controller.questions
-        .where((q) => q.topicId == topic.id)
-        .toList();
-    final question = topicQuestions.isEmpty ? null : topicQuestions.first;
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        int? selectedIndex;
-        return StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            final theme = Theme.of(sheetContext);
-            final scheme = theme.colorScheme;
-            final semantic = theme.extension<GrammoraSemanticColors>()!;
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(topic.title, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 6),
-                  Text(
-                    topic.summary,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ...topic.rules.map(
-                    (rule) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            rule.heading,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            rule.explanation,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '✓ ${rule.correctExample}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            '✗ ${rule.incorrectExample}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (question != null) ...[
-                    const Divider(height: 24),
-                    Text(
-                      'Practice Check',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      question.sentenceWithBlank,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: List.generate(question.options.length, (idx) {
-                        final isChosen = selectedIndex == idx;
-                        final isRight = idx == question.correctIndex;
-                        return ChoiceChip(
-                          label: Text(question.options[idx]),
-                          selected: isChosen,
-                          onSelected: selectedIndex != null
-                              ? null
-                              : (_) async {
-                                  setSheetState(() => selectedIndex = idx);
-                                  await widget.controller.recordGrammarDecision(
-                                    question: question,
-                                    selectedOptionIndex: idx,
-                                  );
-                                },
-                          selectedColor: isRight
-                              ? semantic.successContainer
-                              : scheme.errorContainer,
-                        );
-                      }),
-                    ),
-                    if (selectedIndex != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        question.ruleExplanation,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: selectedIndex == question.correctIndex
-                              ? semantic.success
-                              : semantic.warning,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ],
-              ),
-            );
-          },
-        );
-      },
     );
   }
 }

@@ -65,7 +65,7 @@ class TopicCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${topic.category} • ${topic.estimatedMinutes} min',
+                          '${topic.category} • ${topic.rules.length} rules • ${topic.estimatedMinutes} min',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
