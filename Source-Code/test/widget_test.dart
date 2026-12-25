@@ -784,6 +784,11 @@ void main() {
     final dayOneQuestions = controller.dailyChallengeQuestions;
     expect(dayOneQuestions.length, 5);
     expect(dayOneQuestions.map((q) => q.topicId).toSet().length, 5);
+    expect(controller.dailyGrammarTip.heading, isNotEmpty);
+    expect(controller.bonusChallengeQuestions.length, 5);
+
+    await controller.updateDailyGoal(10);
+    expect(controller.dailyGoal, 10);
 
     await controller.recordDailyChallengeAnswer(
       question: dayOneQuestions.first,
@@ -792,13 +797,14 @@ void main() {
     expect(controller.dailyChallengeCompletedCount, 1);
     expect(controller.dailyChallengeCorrectCount, 1);
 
-    // Reload same day -> progress persists.
+    // Reload same day -> progress and daily goal persist.
     final sameDayReload = GrammoraController(
       storage: storage,
       clock: () => now,
     );
     await sameDayReload.initialize();
     expect(sameDayReload.dailyChallengeCompletedCount, 1);
+    expect(sameDayReload.dailyGoal, 10);
 
     // Next day -> progress resets cleanly for the new date key.
     now = DateTime(2026, 12, 26, 8, 0);
@@ -828,6 +834,11 @@ void main() {
     expect(find.text('Daily Grammar Challenge'), findsOneWidget);
     expect(find.text('5-Question Grammar Challenge'), findsOneWidget);
     expect(find.text('Weekly Habit Strip'), findsOneWidget);
+    expect(find.text('Today\'s Grammar Tip'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('daily-goal-10')));
+    await tester.pumpAndSettle();
+    expect(controller.dailyGoal, 10);
 
     for (final q in controller.dailyChallengeQuestions) {
       final optFinder = find.byKey(ValueKey('dc-${q.id}-opt-${q.correctIndex}'));
@@ -841,6 +852,10 @@ void main() {
       -200,
     );
     expect(find.text('Daily Challenge Complete!'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('daily-bonus-sprint-btn')),
+      findsOneWidget,
+    );
     expect(controller.isDailyChallengeComplete, isTrue);
     expect(controller.dailyChallengeCorrectCount, 5);
   });

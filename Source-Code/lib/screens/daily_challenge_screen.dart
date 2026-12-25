@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/grammar_models.dart';
 import '../state/grammora_controller.dart';
 import '../theme/app_theme.dart';
+import 'grammar_quiz_screen.dart';
 
 /// Daily 5-question grammar challenge screen with streak tracking and instant feedback.
 class DailyChallengeScreen extends StatefulWidget {
@@ -53,6 +54,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
               ? 0.0
               : (completedCount / questions.length).clamp(0.0, 1.0);
           final weekBuckets = widget.controller.lastSevenDaysActivity();
+          final dailyTip = widget.controller.dailyGrammarTip;
 
           return SafeArea(
             child: Center(
@@ -191,10 +193,103 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                                 );
                               }).toList(),
                             ),
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                Text(
+                                  'Daily Goal:',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ...[3, 5, 10].map(
+                                  (goal) => Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: ChoiceChip(
+                                      key: ValueKey('daily-goal-$goal'),
+                                      label: Text('$goal/day'),
+                                      selected:
+                                          widget.controller.dailyGoal == goal,
+                                      onSelected: (_) => widget.controller
+                                          .updateDailyGoal(goal),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.lightbulb_outline_rounded,
+                                  size: 18,
+                                  color: semantic.warning,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Today\'s Grammar Tip',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              dailyTip.heading,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              dailyTip.explanation,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '✓ ${dailyTip.correctExample}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: semantic.success,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (isComplete) ...[
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          key: const ValueKey('daily-bonus-sprint-btn'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => GrammarQuizScreen(
+                                title: 'Bonus Daily Sprint',
+                                questions:
+                                    widget.controller.bonusChallengeQuestions,
+                                controller: widget.controller,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.bolt_rounded),
+                          label: const Text('Play Bonus 5-Question Sprint'),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     ...List.generate(questions.length, (index) {
                       final question = questions[index];

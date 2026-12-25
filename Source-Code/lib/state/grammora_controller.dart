@@ -212,6 +212,25 @@ class GrammoraController extends ChangeNotifier {
   bool isDailyQuestionCompleted(String questionId) =>
       todayChallengeProgress.completedQuestionIds.contains(questionId);
 
+  /// Deterministic grammar rule highlight for today's date.
+  GrammarRule get dailyGrammarTip {
+    final allRules = topics.expand((topic) => topic.rules).toList();
+    final now = _clock();
+    final daySeed = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(2026, 1, 1))
+        .inDays
+        .abs();
+    return allRules[daySeed % allRules.length];
+  }
+
+  /// Five additional non-daily questions for bonus practice after today's sprint.
+  List<GrammarQuestion> get bonusChallengeQuestions {
+    final dailyIds = dailyChallengeQuestions.map((q) => q.id).toSet();
+    final remaining =
+        questions.where((q) => !dailyIds.contains(q.id)).take(5).toList();
+    return remaining.isNotEmpty ? remaining : questions.take(5).toList();
+  }
+
   GrammarQuestion get dailyQuickQuestion =>
       questions[_quickQuestionIndex % questions.length];
   int? get quickSelectedOptionIndex => _quickSelectedOptionIndex;
@@ -632,6 +651,14 @@ class GrammoraController extends ChangeNotifier {
         ? ThemeMode.light
         : ThemeMode.dark;
     _preferences = _preferences.copyWith(themeMode: nextMode);
+    notifyListeners();
+    await _storage.savePreferences(_preferences);
+  }
+
+  /// Updates and persists the user's daily learning target (e.g., 3, 5, or 10).
+  Future<void> updateDailyGoal(int goal) async {
+    if (goal <= 0 || goal == _preferences.dailyGoal) return;
+    _preferences = _preferences.copyWith(dailyGoal: goal);
     notifyListeners();
     await _storage.savePreferences(_preferences);
   }
